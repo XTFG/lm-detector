@@ -8,7 +8,7 @@ const sections = [
     ['-b, --baseurl URL', 'Base URL or complete endpoint. Env: BASE_URL.'],
     ['-m, --model MODEL', 'Model to request. Env: MODEL.'],
     ['-k, --apikey KEY', 'API key. Env: API_KEY. Flags override environment variables.'],
-    ['-a, --api TYPE', 'responses (default), chatcompletion, or message; any prefix or cc.'],
+    ['-a, --api TYPE', 'responses (default), chatcompletion, message, or gemini; any prefix or cc.'],
     ['-e, --effort LEVEL', 'Omitted by default. none/minimal/low/medium/high/xhigh/max, or any provider value. Tokenizer probes omit it for Messages.'],
     ['-t, --service-tier TIER', 'flex, default, fast, or ultrafast. Default sends nothing. Aliases: slow (flex), f (fast), uf (ultrafast). Messages sends speed; other APIs send service_tier.'],
     ['-ns, --no-stream', 'Use JSON instead of SSE. SSE is enabled by default.'],
@@ -64,7 +64,7 @@ function Help() {
   const narrow = width < 65
   return <Box flexDirection="column" width={width} paddingX={1}>
     <Box borderStyle="round" borderColor="cyan" paddingX={1} flexDirection="column">
-      <Text><Text bold color="cyan">FPD</Text> / MODEL FINGERPOINT DETECTOR (<Text color="cyan">{terminalLink('lm.ikale.io', 'https://lm.ikale.io', { fallback: false })}</Text>)</Text>
+      <Text><Text bold color="cyan">FPD</Text> / MODEL FINGERPRINT DETECTOR (<Text color="cyan">{terminalLink('lm.ikale.io', 'https://lm.ikale.io', { fallback: false })}</Text>)</Text>
       <Text dimColor>Model fingerprint detection and standalone tokenizer probing.</Text>
     </Box>
     <Box flexDirection="column" marginTop={1}>

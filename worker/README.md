@@ -1,6 +1,6 @@
-# Fingerpoint forwarding proxy
+# Fingerprint forwarding proxy
 
-Some LLM APIs refuse calls made from a web page, because of the browser's cross-origin rule (CORS). For such an API the Fingerpoint web app can send the request through a forwarding proxy, a server that passes the request on and streams the answer back. `main.js` in this directory is that proxy, written as a Cloudflare Worker, a small program that runs on Cloudflare's servers. It has no dependencies and no build step.
+Some LLM APIs refuse calls made from a web page, because of the browser's cross-origin rule (CORS). For such an API the Fingerprint web app can send the request through a forwarding proxy, a server that passes the request on and streams the answer back. `main.js` in this directory is that proxy, written as a Cloudflare Worker, a small program that runs on Cloudflare's servers. It has no dependencies and no build step.
 
 Deploy your own copy if you would rather have your API key pass through a server you control than through the proxy the site provides, or if you host the web app yourself on a site without server functions, such as GitHub Pages. You need a Cloudflare account. The Workers free plan allows 100,000 requests a day, which is plenty for personal checks, and [Cloudflare's limits page](https://developers.cloudflare.com/workers/platform/limits/) has the details. When you finish, you have a Worker address such as `https://fingerpoint-api-proxy.<subdomain>.workers.dev`, which you enter under Forwarding proxy → Own Worker in the API configuration of the web app.
 
@@ -24,7 +24,7 @@ This fits anyone who already has a checkout of this repository, or who wants to 
 
 ## After deploying
 
-Open the Worker address in a browser. A working Worker answers `{"service":"fingerpoint-api-proxy","formats":["openai","responses","anthropic"]}`. Choose Connection → Own Worker in the web app, enter the address, and select Check proxy. Sampling and the tokenizer probe then go through that Worker.
+Open the Worker address in a browser. A working Worker answers `{"service":"fingerpoint-api-proxy","formats":["openai","responses","anthropic","gemini"]}`. Choose Connection → Own Worker in the web app, enter the address, and select Check proxy. Sampling and the tokenizer probe then go through that Worker.
 
 ## Configuration
 
@@ -48,8 +48,8 @@ The Worker forwards no cookies and stores no keys, and cancelling a request in t
 | --- | --- |
 | Public addresses only, with no loopback or private IP addresses, `localhost`, `.local`, or `.internal` names | The web app calls those from the browser. The command line also connects to them directly. |
 | No IP addresses as the upstream host, a limit of Cloudflare itself (error 1003) | Use a domain name that points to the address, or the command line. |
-| No credentials, query string, or fragment in the URL | Enter the key in the API Key field. If the API needs a query string, use the command line. |
-| Request bodies up to 128 KiB | Fingerpoint's own requests stay far below the limit. |
+| URLs omit credentials and fragments. Gemini streaming endpoints may include `?alt=sse` | Enter the key in the API Key field. The proxy adds `?alt=sse` to Gemini streaming requests. |
+| Request bodies up to 128 KiB | Fingerprint's own requests stay far below the limit. |
 | Redirects are not followed | Use the API's final address. |
 | Requests to the API time out after 250 seconds | Retry, or choose a faster model or a lower reasoning effort. |
 
@@ -62,6 +62,9 @@ Clients other than the web app can call the Worker too. `GET` returns the health
 | Chat Completions | `openai` | `/chat/completions` | `chatcompletion` (or `cc`) |
 | Responses | `responses` | `/responses` | `responses` |
 | Messages | `anthropic` | `/messages` | `message` |
+| Gemini API | `gemini` | `/models/{model}:generateContent` or `/models/{model}:streamGenerateContent` | `gemini` |
+
+For Gemini, send the native request with `contents`. The Worker sends the key in `x-goog-api-key` and adds `?alt=sse` to streaming endpoints.
 
 ## For maintainers
 

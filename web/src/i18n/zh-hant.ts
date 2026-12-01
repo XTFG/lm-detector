@@ -2,7 +2,7 @@ import type { Messages } from './messages'
 
 export const zhHant: Messages = {
   app: {
-    name: 'Fingerpoint Detector',
+    name: 'Fingerprint Detector',
     description: '讓模型隨手寫幾百個整數，辨識 API 背後的大型語言模型。',
     detect: '檢測',
     library: '樣本庫',
@@ -112,6 +112,7 @@ export const zhHant: Messages = {
     anomalousReplace: '更換提示詞並重測',
     anomalousReplaceManual: '更換提示詞',
     topLabel: '排名第一的庫內候選',
+    palette: '本次樣本的指紋色圖',
     topUncertain: '排名第一的候選 · 信賴度不可用',
     unscorable: '需要有效的數字回覆',
     unscorableBody: '目前有 {used}/3 則有效回覆。請貼上至少一段完整數字序列後重試。',
@@ -169,7 +170,7 @@ export const zhHant: Messages = {
     health: {
       ok: 'Worker 可用。',
       forbidden: '該網址有回應，但不允許本頁面讀取。請確認部署的是 worker/main.js，並把 {origin} 加入 Worker 的 ALLOWED_ORIGINS。',
-      invalid: '該網址有回應，但不是 Fingerpoint 代理。請檢查 Worker 網址。',
+      invalid: '該網址有回應，但不是 Fingerprint 代理。請檢查 Worker 網址。',
       unreachable: '無法連線到該網址。請檢查 Worker 網址和網路連線。',
     },
     deployTitle: '部署自己的 Worker',
@@ -271,6 +272,7 @@ export const zhHant: Messages = {
     effort: '推論強度',
     effortDefault: '預設',
     effortHelp: '可留空或輸入上游支援的 reasoning_effort 值。',
+    geminiEffortHelp: '可留空，或輸入模型支援的思考等級。Gemini 2.5 可輸入數字形式的思考預算。',
     stream: '串流輸出',
     streamHelp: '邊產生邊顯示',
     parallel: '平行請求',
@@ -319,6 +321,7 @@ export const zhHant: Messages = {
     search: '搜尋模型',
     family: '系列',
     allFamilies: '全部系列',
+    sortByUpdated: '最近更新',
     sortBySamples: '依樣本數',
     sortByName: '依名稱',
     export: '匯出',
@@ -362,6 +365,8 @@ export const zhHant: Messages = {
     notFound: '樣本庫中沒有這個模型',
     nearest: '指紋最相近',
     nearestHint: '相對距離以本模型自身樣本之間的距離為 1.00，越接近 1.00 越難區分。',
+    palette: '{name} 的指紋色圖',
+    paletteHint: '指紋色圖由數字指紋計算，指紋相近的模型顏色組成也相近。',
   },
   errors: {
     invalid_base_url: '介面網址無效，請填寫 HTTP 或 HTTPS 網址',

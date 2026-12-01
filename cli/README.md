@@ -45,7 +45,7 @@ Explicit flags override environment variables. Credentials do not appear in the 
 | `-m`, `--model` | Requested model. Reads `MODEL` if omitted. |
 | `-k`, `--apikey` | API key. Reads `API_KEY` if omitted. |
 | `-b`, `--baseurl` | HTTP or HTTPS base URL, or the complete endpoint. Reads `BASE_URL` if omitted. |
-| `-a`, `--api` | `responses` (default), `chatcompletion`, or `message`. Any prefix works (for example `resp` or `chat`); `cc` also selects `chatcompletion`. |
+| `-a`, `--api` | `responses` (default), `chatcompletion`, `message`, or `gemini`. Any prefix works (for example `resp` or `chat`); `cc` also selects `chatcompletion`. |
 | `--count` | Samples requested per round. Integer from 1 to 3. Default: 3. One or two samples produce rankings without confidence scores. |
 | `-p`, `--parallel` | Concurrent samples within a round. Integer from 1 to 3. Default: 3, capped at `--count`. Does not change the number of requests. |
 | `-n`, `--repeat` | Number of detection rounds. Positive integer. Default: 1. |
@@ -65,6 +65,8 @@ Explicit flags override environment variables. Credentials do not appear in the 
 | `--json` | Write machine-readable JSON to stdout. Disable the TUI. |
 | `--no-update-check` | Disable background update checks. Also accepts `FPD_NO_UPDATE_CHECK=1` or `NO_UPDATE_NOTIFIER=1`. |
 | `-h`, `--help` | Show help. |
+
+For the Gemini API, use `--api gemini --baseurl https://generativelanguage.googleapis.com/v1beta` and pass the model ID with `--model`.
 
 `--base-url` and `--api-key` are accepted as aliases. An origin such as `https://api.example.com` uses `/v1`. A base URL with a path preserves that path and appends the selected endpoint. Messages requests use `x-api-key` and `anthropic-version` headers. Messages sends the service tier as `speed` with the `anthropic-beta: fast-mode-2026-02-01` header; Responses and Chat Completions send it as `service_tier`.
 
@@ -92,7 +94,7 @@ The default relaxed mode stops a streaming sample after it receives the requeste
 
 A naturally completed sample must contain at least `max(80, ceil(expected_count * 0.55))` valid numbers, matching the existing scorer. A refusal, provider error, or unfinished response is rejected unless relaxed mode already stopped it at the requested count.
 
-Relaxed mode can rank one or two valid samples, including when that is the requested count. Partial rankings have no confidence scores; confidence calibration requires three valid samples. Strict mode requires `--count 3`, disables the client count limit, waits for complete responses, and skips scoring unless all three samples succeed. Combining `--strict` with `--count 1` or `--count 2` is rejected before any model requests. Provider token limits still apply. Failed samples remain visible and are preserved in saved results.
+Relaxed mode can rank one or two valid samples, including when that is the requested count. Partial rankings have no confidence scores; confidence calibration requires three valid samples. Strict mode requires `--count 3`, disables the client count limit, waits for complete responses, and skips scoring unless all three samples succeed. When an answer runs past the requested count, the full text is saved and the ranking uses only its first `expected_count` valid integers. Combining `--strict` with `--count 1` or `--count 2` is rejected before any model requests. Provider token limits still apply. Failed samples remain visible and are preserved in saved results.
 
 All requested samples must settle before the next round starts, including failed requests. Each round uses its own concurrency limit, capped at the sample count. The CLI does not retry requests automatically. A failed round does not prevent later rounds from running.
 

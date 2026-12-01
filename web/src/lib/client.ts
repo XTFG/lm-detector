@@ -4,8 +4,9 @@ import { coded, endpoint, testApi as testApiShared, type CompletionTransport } f
 import { assertTokenizerBank, type TokenizerBank } from '@fingerpoint/shared/tokenizer-bank'
 import { probeTokenizer as probeTokenizerShared, tokenizerReport, type TokenizerRun } from '@fingerpoint/shared/tokenizer-probe'
 import { generateChallenges } from '@fingerpoint/shared/challenge-browser.js'
-import { parseNumbers } from '@fingerpoint/shared/fingerprint-core.js'
+import { parseNumbers, requestedNumbers } from '@fingerpoint/shared/fingerprint-core.js'
 import { analyzeSharedOutputs } from '@fingerpoint/shared/shared-detector'
+import { paletteCells, paletteCoordinates, type FingerprintPalette } from '@fingerpoint/shared/palette'
 import type { Analysis, ApiConfig, Bank, Challenge, CollectionProgress, Output } from '@fingerpoint/shared/types'
 import { parseReference, referenceSamples } from '@fingerpoint/shared/reference'
 import type { ReferenceBatch, ReferenceSample } from '@fingerpoint/shared/reference'
@@ -51,6 +52,19 @@ export async function loadBank():Promise<Bank>{
 }
 export async function loadReferences():Promise<ReferenceBatch[]>{await loadBank();if(!referenceCache)referenceCache=parseReference(await readStaticData('unified_reference.jsonl'));return referenceCache}
 export async function loadSamples(model:string):Promise<ReferenceEntry[]>{return [...referenceSamples((await loadReferences()).filter(batch=>batch.model.id===model))]}
+let paletteLoading:Promise<FingerprintPalette>|undefined
+/** The frozen palette mapping; small enough to fetch when a result needs it. */
+export function loadPalette():Promise<FingerprintPalette>{
+  return paletteLoading ??= readStaticData('fingerprint_palette.json').then(text=>JSON.parse(text) as FingerprintPalette)
+    .catch(error=>{paletteLoading=undefined;throw error})
+}
+/** Palette of the answers the analysis accepted, mapped like the library palettes; null when none was accepted. */
+export async function answerPalette(outputs:Output[],analysis:Analysis):Promise<string[]|null>{
+  const answers=outputs.filter((_,i)=>analysis.diagnostics[i]?.accepted).map(output=>requestedNumbers(parseNumbers(output.text),output.expected_count))
+  if(!answers.length)return null
+  const palette=await loadPalette()
+  return paletteCells(paletteCoordinates(answers,palette),palette)
+}
 export async function analyze(outputs:Output[],bank:Bank):Promise<Analysis>{
   const detector=await loadDetector()
   const options={allowPartial:true}
@@ -73,7 +87,7 @@ export function exportAnalysis(result:Analysis,probe?:ResultTokenizer){
   const candidates=result.results.map(r=>({model:r.model,name:r.display_name,confidence:r.probability}))
   // Counts, probe ids, response model names and the claimed model leave with the result; the address and key stay behind.
   const tokenizer=probe?tokenizerReport(probe.run,probe.bank,{createdAt:probe.startedAt,model:probe.model}):undefined
-  download('fingerpoint-result.json',JSON.stringify(sanitize({candidates,tokenizer}),null,2)+'\n')
+  download('fingerprint-result.json',JSON.stringify(sanitize({candidates,tokenizer}),null,2)+'\n')
 }
 /** Chat Completions and Responses omit their optional output limits on both routes. */
 function browserBody(config:ApiConfig,body:Record<string,unknown>){
@@ -84,7 +98,8 @@ function browserBody(config:ApiConfig,body:Record<string,unknown>){
 }
 /** Sends the request to the site proxy or a self-deployed Worker, which both run `worker/main.js`. */
 const proxyTransport = (proxy:string):CompletionTransport => (url,config,body,signal) => {
-  const headers={'Content-Type':'application/json',Authorization:`Bearer ${config.apiKey}`,Accept:body.stream?'text/event-stream':'application/json'}
+  const stream=config.format==='gemini'?config.stream??true:Boolean(body.stream)
+  const headers={'Content-Type':'application/json',Authorization:`Bearer ${config.apiKey}`,Accept:stream?'text/event-stream':'application/json'}
   return fetch(proxy,{method:'POST',headers,body:JSON.stringify({url,format:config.format,body:browserBody(config,body)}),signal,redirect:'error',credentials:'omit',cache:'no-store'})
 }
 /**
@@ -92,7 +107,7 @@ const proxyTransport = (proxy:string):CompletionTransport => (url,config,body,si
  * does not allow browser CORS; the browser cannot tell them apart, so it gets its own code.
  */
 const directTransport:CompletionTransport = (url,config,body,signal) =>
-  fetch(url,{...directInit,method:'POST',headers:directHeaders(config,config.apiKey,Boolean(body.stream)),body:JSON.stringify(browserBody(config,body)),signal})
+  fetch(url,{...directInit,method:'POST',headers:directHeaders(config,config.apiKey,config.format==='gemini'?config.stream??true:Boolean(body.stream)),body:JSON.stringify(browserBody(config,body)),signal})
     .catch(error => {
       if (!(error instanceof TypeError)) throw error
       const code = isLocalApiUrl(new URL(url)) ? 'local_direct_network' : 'direct_network'

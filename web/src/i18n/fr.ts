@@ -2,7 +2,7 @@ import type { Messages } from './messages'
 
 export const fr: Messages = {
   app: {
-    name: 'Fingerpoint Detector',
+    name: 'Fingerprint Detector',
     description: 'Identifiez le grand modèle de langage derrière une API à partir de quelques centaines d’entiers écrits au hasard.',
     detect: 'Détecter',
     library: 'Bibliothèque',
@@ -112,6 +112,7 @@ export const fr: Messages = {
     anomalousReplace: 'Changer d’invite et rééchantillonner',
     anomalousReplaceManual: 'Changer d’invite',
     topLabel: 'Premier candidat de la bibliothèque',
+    palette: 'Palette d’empreinte de ces échantillons',
     topUncertain: 'Premier candidat · confiance indisponible',
     unscorable: 'Une réponse numérique valide est requise',
     unscorableBody: '{used}/3 réponses valides. Collez au moins une suite de nombres complète, puis réessayez.',
@@ -169,7 +170,7 @@ export const fr: Messages = {
     health: {
       ok: 'Le Worker est disponible.',
       forbidden: 'L’adresse répond, mais cette page ne peut pas lire la réponse. Vérifiez qu’elle exécute worker/main.js, puis ajoutez {origin} à ALLOWED_ORIGINS du Worker.',
-      invalid: 'L’adresse répond, mais ce n’est pas un proxy Fingerpoint. Vérifiez l’URL du Worker.',
+      invalid: 'L’adresse répond, mais ce n’est pas un proxy Fingerprint. Vérifiez l’URL du Worker.',
       unreachable: 'Adresse injoignable. Vérifiez l’URL du Worker et la connexion réseau.',
     },
     deployTitle: 'Déployer votre propre Worker',
@@ -271,6 +272,7 @@ export const fr: Messages = {
     effort: 'Effort de raisonnement',
     effortDefault: 'Par défaut',
     effortHelp: 'Laissez vide ou saisissez une valeur reasoning_effort prise en charge par l’amont.',
+    geminiEffortHelp: 'Laissez ce champ vide ou saisissez un niveau de raisonnement accepté par le modèle. Pour Gemini 2.5, saisissez un budget numérique.',
     stream: 'Streaming',
     streamHelp: 'Afficher la sortie au fil de la génération',
     parallel: 'Requêtes parallèles',
@@ -319,6 +321,7 @@ export const fr: Messages = {
     search: 'Rechercher un modèle',
     family: 'Famille',
     allFamilies: 'Toutes les familles',
+    sortByUpdated: 'Mises à jour récentes',
     sortBySamples: 'Par échantillons',
     sortByName: 'Par nom',
     export: 'Exporter',
@@ -362,6 +365,8 @@ export const fr: Messages = {
     notFound: 'Ce modèle n’est pas dans la bibliothèque',
     nearest: 'Empreintes les plus proches',
     nearestHint: 'Distance relative : 1,00 correspond à l’écart entre les propres échantillons de ce modèle. Plus on s’approche de 1,00, plus la distinction est difficile.',
+    palette: 'Palette d’empreinte de {name}',
+    paletteHint: 'Les couleurs sont calculées à partir de l’empreinte numérique. Des modèles aux empreintes proches ont des mélanges de couleurs proches.',
   },
   errors: {
     invalid_base_url: 'URL de base invalide ; utilisez une adresse HTTP ou HTTPS',

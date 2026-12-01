@@ -2,7 +2,7 @@ import type { Messages } from './messages'
 
 export const ja: Messages = {
   app: {
-    name: 'Fingerpoint Detector',
+    name: 'Fingerprint Detector',
     description: 'モデルに思いつくまま数百個の整数を書かせて、API の背後にある大規模言語モデルを識別します。',
     detect: '検出',
     library: 'サンプルライブラリ',
@@ -112,6 +112,7 @@ export const ja: Messages = {
     anomalousReplace: 'プロンプトを入れ替えて再テスト',
     anomalousReplaceManual: 'プロンプトを入れ替え',
     topLabel: 'ライブラリ内の第 1 位候補',
+    palette: '今回のサンプルの指紋カラーマップ',
     topUncertain: '第 1 位候補 · 信頼度は利用不可',
     unscorable: '有効な数字の回答が必要です',
     unscorableBody: '現在の有効な回答は {used}/3 件です。完全な数字列を 1 件以上貼り付けてから再試行してください。',
@@ -169,7 +170,7 @@ export const ja: Messages = {
     health: {
       ok: 'Worker は利用可能です。',
       forbidden: 'この URL は応答しましたが、このページから読み取れません。worker/main.js がデプロイされていることを確認し、Worker の ALLOWED_ORIGINS に {origin} を追加してください。',
-      invalid: 'この URL は応答しましたが、Fingerpoint のプロキシではありません。Worker の URL を確認してください。',
+      invalid: 'この URL は応答しましたが、Fingerprint のプロキシではありません。Worker の URL を確認してください。',
       unreachable: 'この URL に接続できません。Worker の URL とネットワーク接続を確認してください。',
     },
     deployTitle: '自前の Worker をデプロイ',
@@ -271,6 +272,7 @@ export const ja: Messages = {
     effort: '推論強度',
     effortDefault: 'デフォルト',
     effortHelp: '空欄のままにするか、上流が対応する reasoning_effort の値を入力してください。',
+    geminiEffortHelp: '空欄のままにするか、モデルが対応する思考レベルを入力してください。Gemini 2.5 では思考予算を数値で指定できます。',
     stream: 'ストリーミング出力',
     streamHelp: '生成しながら表示',
     parallel: '並列リクエスト',
@@ -319,6 +321,7 @@ export const ja: Messages = {
     search: 'モデルを検索',
     family: 'ファミリー',
     allFamilies: 'すべてのファミリー',
+    sortByUpdated: '更新日順',
     sortBySamples: 'サンプル数順',
     sortByName: '名前順',
     export: 'エクスポート',
@@ -362,6 +365,8 @@ export const ja: Messages = {
     notFound: 'このモデルはサンプルライブラリにありません',
     nearest: '指紋が最も近いモデル',
     nearestHint: '相対距離は、このモデル自身のサンプル間の距離を 1.00 としたものです。1.00 に近いほど区別が困難です。',
+    palette: '{name} の指紋カラーマップ',
+    paletteHint: '色は数字の指紋から計算されます。指紋が近いモデルほど、色の組み合わせも近くなります。',
   },
   errors: {
     invalid_base_url: 'ベース URL が無効です。HTTP または HTTPS のアドレスを入力してください',
