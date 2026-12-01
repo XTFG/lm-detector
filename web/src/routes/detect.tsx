@@ -71,6 +71,8 @@ export default function DetectRoute() {
   const [samples, setSamples] = useState<SampleUI[]>(() => [idle(), idle(), idle()])
   const [computing, setComputing] = useState(false)
   const [result, setResult] = useState<Analysis | null>(null)
+  /** Palette of the answers behind `result`; it arrives after the result and stays null when it cannot be drawn. */
+  const [palette, setPalette] = useState<string[] | null>(null)
   const [resultModel, setResultModel] = useState<string | null>(null)
   const [expanded, setExpanded] = useState<Expanded>(null)
   const [errorDetail, setErrorDetail] = useState<string | null>(null)
@@ -249,10 +251,11 @@ export default function DetectRoute() {
     if (verifying.current || runs.current.size || !mounted.current || !samplesRef.current.some(sample => sample.text.trim())) return
     const token = {}
     verifying.current = token
-    generation.current++
+    const run = ++generation.current
     const outputs = samplesRef.current.map((sample, i) => ({ text: sample.text, expected_count: challengesRef.current[i].expected_count }))
     setComputing(true)
     setExpanded(null)
+    setPalette(null)
     try {
       // The result is the number fingerprint alone; a probe still running keeps going beside it.
       const analysis = await client.analyze(outputs, bank)
@@ -261,6 +264,10 @@ export default function DetectRoute() {
       setResultModel(model)
       setResult(analysis)
       if (model) trackDetection(model, analysis)
+      // The palette only illustrates the result; a failed download leaves it out without delaying the ranking.
+      client.answerPalette(outputs, analysis).then(cells => {
+        if (mounted.current && generation.current === run) setPalette(cells)
+      }, () => {})
     } catch (error) {
       if (!mounted.current || verifying.current !== token) return
       toast.error(describeError(i18n, error, 'errors.analyze'))
@@ -486,7 +493,7 @@ export default function DetectRoute() {
           <PixelShader effect="scan" cell={3} className="h-6 min-w-0 flex-1 text-muted-foreground/60" />
         </div>
       ))}
-      {phase === 'result' && result && <ResultPanel result={result} anomalous={anomalous} mode={mode} onReplacePrompts={() => replacePrompts(anomalous)} />}
+      {phase === 'result' && result && <ResultPanel result={result} palette={palette} anomalous={anomalous} mode={mode} onReplacePrompts={() => replacePrompts(anomalous)} />}
 
       <div className="fp-detect-footer">
         <div className="fp-actionbar">

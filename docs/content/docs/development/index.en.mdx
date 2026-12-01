@@ -45,6 +45,7 @@ icon: Code
 | `shared-detector.ts` | Frozen ranker and confidence calibration |
 | `detector-codec.ts` | Encodes and decodes the binary detector file `shared_detector.bin`. Shared by the CLI, the website, and the evaluators |
 | `sample-distribution.ts` | Flags anomalous samples whose smallest valid number is at least 200. Used only for interface hints, not for scoring |
+| `palette.ts` | Fingerprint palette: maps a set of replies through a frozen projection to the colors of a 12×12 grid. Display only, not used for scoring. Its parameters, `data/fingerprint_palette.json`, are fitted once by `bun offline/palette.ts` and then frozen |
 | `builder.ts` | Builds the bank offline from reference samples. Rejects samples with an evaluation mark |
 | `tokenizer-bank.ts`, `tokenizer-usage.ts` | Tokenizer bank types and validation, and reading usage from JSON or SSE responses |
 | `tokenizer-posterior.ts`, `tokenizer-probe.ts` | Tokenizer posterior, probe selection, and the probe flow |
@@ -60,7 +61,7 @@ The official data and frozen parameters are in `data/`. The website calls only t
 - The website has no enrollment feature. It does not merge or rebuild reference data.
 - The interface and docs load Twemoji Country Flags on demand for flag characters, including in Windows browsers. The font loads from the pinned `country-flag-emoji-polyfill@0.1.10` package on jsDelivr, with a self-hosted copy as a fallback if loading fails. The original artwork comes from [Twemoji](https://github.com/twitter/twemoji) and is distributed under CC BY 4.0, with the full license served at `fonts/twemoji-country-flags-LICENSE.txt`.
 - Before the build, `scripts/sync-data.ts` validates and redacts the official data, compresses the reference bank, derived bank, and detector into static zstd chunks, and generates the data manifest.
-- The production build injects the Koitoyu and Recorder scripts from `telemetry.json`. Local development does not load them. Recorder replays mask the API configuration area and error details, and input fields are masked by default. Each API-mode detection sends a `detect` event, and a result that shows the celebration also sends `detect-genuine`; both carry only the model name as `model`, written as in the reference bank (no provider prefix, and `claude-opus-5-5` becomes `claude-opus-5.5`). Their ratio per `model` is the genuine rate of each model.
+- Production builds load the self-hosted Rybbit script configured in `telemetry.json`, and load nothing when `scriptUrl` is empty. Each API-mode detection sends a `detect` event with the requested model (`model`), the top-ranked model (`top`), and the detection outcome (`outcome`). A confident match also sends `detect-genuine` with the requested model. Dividing genuine matches by detections gives the genuine rate per model.
 
 ## These docs
 

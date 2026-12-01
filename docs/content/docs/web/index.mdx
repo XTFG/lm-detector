@@ -29,8 +29,10 @@ icon: Globe
 | 模型 | 请求中的模型名 |
 | API Key | 默认隐藏，可以切换显示 |
 | 推理强度 | 可留空，也可以填写上游支持的任意 `reasoning_effort` 值 |
-| 接口协议 | Chat Completions、Responses 或 Messages |
+| 接口协议 | Chat Completions、Responses、Messages 或 Gemini API |
 | 服务等级 | Flex、默认、Fast 或 Ultrafast。默认不发送参数；Messages 发送 `speed` 并带 `anthropic-beta: fast-mode-2026-02-01` 头，Chat Completions 与 Responses 发送 `service_tier` |
+
+使用 Gemini API 时，接口地址填 `https://generativelanguage.googleapis.com/v1beta`，模型填 Gemini 的模型 ID。流式输出走 `streamGenerateContent`，关闭后走 `generateContent`。推理强度可填模型支持的思考级别，Gemini 2.5 可填数字预算。服务等级可选默认、Flex 或 Priority。
 
 配置下方的开关，除“分词器探测”和“图片模式”外默认开启：
 
@@ -65,7 +67,7 @@ icon: Globe
 
 - **PNG 图片**：在浏览器 Canvas 中按两倍像素密度生成，包含站名、日期、第一候选、前五项、有效样本数和限制说明，使用当前语言与主题；不包含 API Key、接口地址、所填模型 ID 或回复正文。
 - **JSON**：候选列表与置信度；探测已结束时，另附分词器探测报告（判定、与所填模型的核对和每个请求的计数）。不含接口地址和 API Key。
-- **样本库页面**：按模型浏览参考回复与各自的原始提示词，可以搜索、按家族筛选，并导出为 JSONL；导出前会去掉密钥和授权字段。
+- **样本库页面**：按模型浏览参考回复与各自的原始提示词，可以搜索、按家族筛选，并导出为 JSONL；导出前会去掉密钥和授权字段。模型列表默认按最近更新排列，最新的在最上面；更新时间取该模型最新一批参考样本的记录时间。也可以改按样本数或名称排列。
 
 简体中文界面中，`openpangu-2.0-pro` 和 `openpangu-2.0-flash` 的模型详情页不展示指纹相似度列表。
 

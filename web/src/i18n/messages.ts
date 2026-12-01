@@ -29,7 +29,7 @@ export const zhDisclaimerCheck = {
 
 export const zh = {
   app: {
-    name: 'Fingerpoint Detector',
+    name: 'Fingerprint Detector',
     description: '让模型随手写几百个整数，识别 API 背后的大语言模型。',
     detect: '检测',
     library: '样本库',
@@ -139,6 +139,7 @@ export const zh = {
     anomalousReplace: '更换提示词并重测',
     anomalousReplaceManual: '更换提示词',
     topLabel: '排名第一的库内候选',
+    palette: '本次样本的指纹色图',
     topUncertain: '排名第一的候选 · 置信度不可用',
     unscorable: '需要有效数字回复',
     unscorableBody: '当前有 {used}/3 条有效回复。请粘贴至少一条完整数字序列后重试。',
@@ -196,7 +197,7 @@ export const zh = {
     health: {
       ok: 'Worker 可用。',
       forbidden: '该地址有响应，但不允许本页面读取。请确认它部署的是 worker/main.js，并把 {origin} 加入 Worker 的 ALLOWED_ORIGINS。',
-      invalid: '该地址有响应，但不是 Fingerpoint 代理。请检查 Worker 地址。',
+      invalid: '该地址有响应，但不是 Fingerprint 代理。请检查 Worker 地址。',
       unreachable: '无法连接该地址。请检查 Worker 地址和网络连接。',
     },
     deployTitle: '部署自己的 Worker',
@@ -298,6 +299,7 @@ export const zh = {
     effort: '推理强度',
     effortDefault: '默认',
     effortHelp: '可留空或输入上游支持的 reasoning_effort 值。',
+    geminiEffortHelp: '可留空，或输入模型支持的思考级别。Gemini 2.5 可输入数字形式的思考预算。',
     stream: '流式输出',
     streamHelp: '边生成边显示',
     parallel: '并行请求',
@@ -346,6 +348,7 @@ export const zh = {
     search: '搜索模型',
     family: '家族',
     allFamilies: '全部家族',
+    sortByUpdated: '最近更新',
     sortBySamples: '按样本数',
     sortByName: '按名称',
     export: '导出',
@@ -389,6 +392,8 @@ export const zh = {
     notFound: '样本库中没有这个模型',
     nearest: '指纹最相近',
     nearestHint: '相对距离以本模型自身样本之间的距离为 1.00，越接近 1.00 越难区分。',
+    palette: '{name} 的指纹色图',
+    paletteHint: '指纹色图由数字指纹计算，指纹相近的模型颜色组成也相近。',
   },
   errors: {
     invalid_base_url: '接口地址无效，请填写 HTTP 或 HTTPS 地址',
@@ -425,7 +430,7 @@ export type Messages = typeof zh
 
 export const en: Messages = {
   app: {
-    name: 'Fingerpoint Detector',
+    name: 'Fingerprint Detector',
     description: 'Identify the large language model behind an API from a few hundred first-instinct integers.',
     detect: 'Detect',
     library: 'Library',
@@ -535,6 +540,7 @@ export const en: Messages = {
     anomalousReplace: 'New prompt and resample',
     anomalousReplaceManual: 'New prompt',
     topLabel: 'Top-ranked library candidate',
+    palette: 'Fingerprint palette of these samples',
     topUncertain: 'Top-ranked candidate · confidence unavailable',
     unscorable: 'A valid numeric reply is required',
     unscorableBody: '{used}/3 replies are valid. Paste at least one complete number sequence and try again.',
@@ -592,7 +598,7 @@ export const en: Messages = {
     health: {
       ok: 'The Worker is available.',
       forbidden: 'The address responded, but this page cannot read the response. Make sure that the address runs worker/main.js. Then add {origin} to ALLOWED_ORIGINS of the Worker.',
-      invalid: 'The address responded, but it is not a Fingerpoint proxy. Check the Worker URL.',
+      invalid: 'The address responded, but it is not a Fingerprint proxy. Check the Worker URL.',
       unreachable: 'The address cannot be reached. Check the Worker URL and the network connection.',
     },
     deployTitle: 'Deploy your own Worker',
@@ -694,6 +700,7 @@ export const en: Messages = {
     effort: 'Reasoning effort',
     effortDefault: 'Default',
     effortHelp: 'Leave blank or enter a reasoning_effort value supported by your provider.',
+    geminiEffortHelp: 'Leave blank or enter a thinking level supported by the model. For Gemini 2.5, enter a numeric thinking budget.',
     stream: 'Streaming',
     streamHelp: 'Show output as it is generated',
     parallel: 'Parallel requests',
@@ -742,6 +749,7 @@ export const en: Messages = {
     search: 'Search models',
     family: 'Family',
     allFamilies: 'All families',
+    sortByUpdated: 'Recently updated',
     sortBySamples: 'By samples',
     sortByName: 'By name',
     export: 'Export',
@@ -785,6 +793,8 @@ export const en: Messages = {
     notFound: 'This model is not in the library',
     nearest: 'Closest fingerprints',
     nearestHint: 'Relative distance, where 1.00 is the spread between this model’s own samples. Values near 1.00 are hard to tell apart.',
+    palette: 'Fingerprint palette of {name}',
+    paletteHint: 'The colors are computed from the number fingerprint. Models with similar fingerprints have similar color mixes.',
   },
   errors: {
     invalid_base_url: 'Invalid base URL; use an HTTP or HTTPS address',
