@@ -28,9 +28,9 @@ import { useTokenizerProbe } from '@/lib/use-tokenizer-probe'
 import { useConnectionRoute } from '@/lib/use-connection-route'
 import { docsHref } from '@/lib/docs'
 import { cn } from '@/lib/utils'
-import type { Analysis, Challenge, CodedError, CollectionProgress } from '@fingerpoint/shared/types'
-import { redactPrivateMetadata } from '@fingerpoint/shared/privacy'
-import { anomalousSamples } from '@fingerpoint/shared/sample-distribution'
+import type { Analysis, Challenge, CodedError, CollectionProgress } from '@lmfpd/shared/types'
+import { redactPrivateMetadata } from '@lmfpd/shared/privacy'
+import { anomalousSamples } from '@lmfpd/shared/sample-distribution'
 
 type Phase = 'edit' | 'sampling' | 'computing' | 'result'
 /** A sample index, or the tokenizer probe in the fourth slot of the sample strip. */

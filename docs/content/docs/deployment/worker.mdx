@@ -6,11 +6,11 @@ icon: Server
 
 有些接口不允许网页直接访问（浏览器的跨域限制，CORS），请求要经一台服务器转发。网页默认用「本站代理」转发，你的 API Key 会经过本站的服务器。自建一个 Worker（运行在你自己 Cloudflare 账号里的小程序）之后，请求改走你的 Worker，Key 不再经过本站。GitHub Pages 这类没有本站代理的静态站点，也要靠自建 Worker 才能检测这类接口。
 
-你需要一个 Cloudflare 账号，免费套餐即可；用「部署到 Cloudflare」按钮还需要 GitHub 或 GitLab 账号。Workers 免费套餐每天可处理 100,000 次请求（UTC 零点重置），个人检测用不完，完整限制见 [Cloudflare 文档](https://developers.cloudflare.com/workers/platform/limits/)。部署完成后你会得到一个形如 `https://fingerpoint-api-proxy.<子域名>.workers.dev` 的地址（`<子域名>` 是你账号的 workers.dev 子域名），把它填进网页「转发代理」里的「自建 Worker」。
+你需要一个 Cloudflare 账号，免费套餐即可；用「部署到 Cloudflare」按钮还需要 GitHub 或 GitLab 账号。Workers 免费套餐每天可处理 100,000 次请求（UTC 零点重置），个人检测用不完，完整限制见 [Cloudflare 文档](https://developers.cloudflare.com/workers/platform/limits/)。部署完成后你会得到一个形如 `https://dubias-api-proxy.<子域名>.workers.dev` 的地址（`<子域名>` 是你账号的 workers.dev 子域名），把它填进网页「转发代理」里的「自建 Worker」。
 
 Worker 的代码只有 `worker/main.js` 一个文件，不依赖其他包，部署前可以先读一遍。
 
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Ikaleio/lm-detector/tree/main/worker)
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Ikaleio/dubias/tree/main/worker)
 
 ## 选择部署方式
 
@@ -53,7 +53,7 @@ Worker 的代码只有 `worker/main.js` 一个文件，不依赖其他包，部�
 | 网页地址 | 要填的来源 |
 | --- | --- |
 | `https://example.com/app/index.html` | `https://example.com` |
-| `https://alice.github.io/lm-detector/`（GitHub Pages 项目站点） | `https://alice.github.io`，不带仓库名 |
+| `https://alice.github.io/dubias/`（GitHub Pages 项目站点） | `https://alice.github.io`，不带仓库名 |
 | `http://127.0.0.1:5173/`（本机开发服务器，端口以实际为准） | `http://127.0.0.1:5173` |
 
 多个来源用英文逗号分隔，例如 `https://lm.ikale.io,https://alice.github.io`。`*` 表示允许任何网页，不建议长期使用。

@@ -15,8 +15,9 @@ web/.generated/
 .env.*
 *.lock/
 data/.pending-enrollment/
-data/.enrollments/
-data/.training/
+data/collections/*/
+holdout/raw-traces/
+holdout/.collect-lock/
 runs/
 research/
 docs/build/

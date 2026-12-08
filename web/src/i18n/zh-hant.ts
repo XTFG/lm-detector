@@ -2,7 +2,7 @@ import type { Messages } from './messages'
 
 export const zhHant: Messages = {
   app: {
-    name: 'Fingerprint Detector',
+    name: 'Dubias',
     description: '讓模型隨手寫幾百個整數，辨識 API 背後的大型語言模型。',
     detect: '檢測',
     library: '樣本庫',
@@ -16,8 +16,8 @@ export const zhHant: Messages = {
     navigation: '主導覽',
     recommended: '推薦',
     language: '切換語言，目前：{language}',
-    repository: 'GitHub 儲存庫：Ikaleio/lm-detector',
-    star: '在 GitHub 上為 Ikaleio/lm-detector 按 Star',
+    repository: 'GitHub 儲存庫：Ikaleio/dubias',
+    star: '在 GitHub 上為 Ikaleio/dubias 按 Star',
     footer: '指紋分析在本瀏覽器中完成。API 請求依「連線方式」直接送往介面，或經代理轉送。本站代理不會儲存 Key。',
     disclaimer: '免責聲明',
     notFound: '這個頁面不存在',
@@ -170,7 +170,7 @@ export const zhHant: Messages = {
     health: {
       ok: 'Worker 可用。',
       forbidden: '該網址有回應，但不允許本頁面讀取。請確認部署的是 worker/main.js，並把 {origin} 加入 Worker 的 ALLOWED_ORIGINS。',
-      invalid: '該網址有回應，但不是 Fingerprint 代理。請檢查 Worker 網址。',
+      invalid: '該網址有回應，但不是 Dubias 代理。請檢查 Worker 網址。',
       unreachable: '無法連線到該網址。請檢查 Worker 網址和網路連線。',
     },
     deployTitle: '部署自己的 Worker',

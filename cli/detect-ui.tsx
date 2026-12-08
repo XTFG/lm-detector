@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { Box, Text, render, useInput, useWindowSize } from 'ink'
 import terminalLink from 'terminal-link'
-import { anomalousSamples } from '@fingerpoint/shared/sample-distribution'
-import type { TokenizerBank } from '@fingerpoint/shared/tokenizer-bank'
-import type { Analysis } from '@fingerpoint/shared/types'
-import { acceptedSample, cleanText, type Sample } from '@fingerpoint/shared/detect-request'
-import type { DetectionState } from '@fingerpoint/shared/detect-run'
+import { anomalousSamples } from '@lmfpd/shared/sample-distribution'
+import type { TokenizerBank } from '@lmfpd/shared/tokenizer-bank'
+import type { Analysis } from '@lmfpd/shared/types'
+import { acceptedSample, cleanText, type Sample } from '@lmfpd/shared/detect-request'
+import type { DetectionState } from '@lmfpd/shared/detect-run'
 import type { DetectOptions } from './detect-options'
 import type { UpdateNotice } from './detect-update'
 import { StarNote } from './detect-help'
@@ -89,7 +89,7 @@ function Dashboard({ state, options, bankSize, tokenizerBank, cancel, saved, fat
   const tied = consensus ? [...winnerCounts].filter(([, count]) => count === consensus[1]).length > 1 : false
   return <Box flexDirection="column" width={Math.max(30, Math.min(columns || 80, 100))} paddingX={1}>
     <Box borderStyle="round" borderColor="cyan" paddingX={1} flexDirection="column">
-      <Text><Text bold color="cyan">FPD</Text><Text dimColor> / MODEL FINGERPRINT DETECTOR (</Text><Text color="cyan">{terminalLink('lm.ikale.io', 'https://lm.ikale.io', { fallback: false })}</Text><Text dimColor>)</Text></Text>
+      <Text><Text bold color="cyan">Dubias</Text><Text dimColor> / MODEL FINGERPRINT DETECTOR (</Text><Text color="cyan">{terminalLink('lm.ikale.io', 'https://lm.ikale.io', { fallback: false })}</Text><Text dimColor>)</Text></Text>
       <Text wrap="truncate-end" bold>{options.input ? `Offline · ${safe(options.input)}` : safe(options.config.model)}</Text>
       {!compact && !options.input && <Text dimColor wrap="truncate-middle">{safe(options.config.baseUrl)}</Text>}
       <Text dimColor>{options.input ? 'Saved outputs' : `${options.api}${options.config.serviceTier === 'default' ? '' : ` · ${options.config.serviceTier}`} · ${options.config.stream ? 'SSE' : 'JSON'} · count ${options.count} · parallel ${options.parallel}`} · {options.strict ? 'strict' : 'relaxed'}{options.image ? ' · image' : ''} · {bankSize} models{options.tokenizer ? ' · tokenizer probe' : ''}</Text>

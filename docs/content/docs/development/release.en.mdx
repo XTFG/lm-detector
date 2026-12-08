@@ -10,7 +10,7 @@ icon: Boxes
 
 ## Automatic publishing
 
-The `Publish FPD CLI` workflow runs on `main`. It starts automatically when the CLI, shared algorithms, reference data, dependencies, or release configuration change, and it also supports manual dispatch. Each build uses `0.0.<Unix time in milliseconds>` as its version and publishes the `latest` tag. No manual version bump or Git tag is required. Release jobs run sequentially, verify a clean installation outside the repository, and check the npm tag after publishing.
+The `Publish Dubias CLI` workflow runs on `main`. It starts automatically when the CLI, shared algorithms, reference data, dependencies, or release configuration change, and it also supports manual dispatch. Each build uses `0.0.<Unix time in milliseconds>` as its version and publishes the `latest` tag. No manual version bump or Git tag is required. Release jobs run sequentially, verify a clean installation outside the repository, and check the npm tag after publishing.
 
 ## First-time setup
 
@@ -21,7 +21,7 @@ npm login
 bun run build:cli
 cd dist/fpd
 npm publish --access public --tag latest
-npm trust github lmfpd --repo Ikaleio/lm-detector \
+npm trust github lmfpd --repo Ikaleio/dubias \
   --file publish-cli.yml --allow-publish --yes
 ```
 
@@ -41,15 +41,15 @@ First-time setup: npm and crates.io allow trusted publishing only for packages t
 
 | Registry | Setup |
 | --- | --- |
-| npm | After one manual publish, run `npm trust github lmfpd-sdk --repo Ikaleio/lm-detector --file publish-sdk.yml --allow-publish --yes` |
-| crates.io | Run `cargo publish` once with an API token, then add the repository `Ikaleio/lm-detector` and workflow `publish-sdk.yml` under Trusted Publishing in the crate settings |
-| PyPI | On your account's Publishing page, add a GitHub publisher for the project `lmfpd`: repository `Ikaleio/lm-detector`, workflow `publish-sdk.yml`, no environment |
+| npm | After one manual publish, run `npm trust github lmfpd-sdk --repo Ikaleio/dubias --file publish-sdk.yml --allow-publish --yes` |
+| crates.io | Run `cargo publish` once with an API token, then add the repository `Ikaleio/dubias` and workflow `publish-sdk.yml` under Trusted Publishing in the crate settings |
+| PyPI | On your account's Publishing page, add a GitHub publisher for the project `lmfpd`: repository `Ikaleio/dubias`, workflow `publish-sdk.yml`, no environment |
 
 ## SDK data mirror
 
 The SDKs contain no reference data. At runtime they download it from `https://lm.ikale.io/data/` and fall back to the mainland China mirror `https://cdn.jsdmirror.com/npm/lmfpd-data@latest/`. The mirror serves the npm package `lmfpd-data`. The package holds only `bundle.json` and the detector's compressed chunks, in the same layout as the website's `/data/`.
 
-When the reference data, `sync-data.ts`, or the package script changes on `main`, `.github/workflows/publish-data.yml` rebuilds the package. If its `bundle.json` matches the one on npm, the workflow stops. Otherwise it loads the package through the TypeScript SDK and publishes it with trusted publishing. It then purges jsDelivr's `@latest` cache and warms the chunks on the mirror. JSDMirror caches `@latest` for a few hours; set the repository secret `JSDMIRROR_API_KEY` (issued after you register at [cache.jsdmirror.com](https://cache.jsdmirror.com/)) and the workflow purges it as well. Until the mirror updates, users who reach only the mirror get the previous data.
+When the reference data, `sync-data.ts`, or the package script changes on `main`, `.github/workflows/publish-data.yml` rebuilds the package. If its `bundle.json` matches the one on npm, the workflow stops; a manual run with `force` checked publishes anyway, for example after a metadata-only change or to validate a new trusted publisher configuration. Otherwise it loads the package through the TypeScript SDK and publishes it with trusted publishing. It then purges jsDelivr's `@latest` cache and warms the chunks on the mirror. JSDMirror caches `@latest` for a few hours; set the repository secret `JSDMIRROR_API_KEY` (issued after you register at [cache.jsdmirror.com](https://cache.jsdmirror.com/)) and the workflow purges it as well. Until the mirror updates, users who reach only the mirror get the previous data.
 
 The first-time setup matches the CLI's: publish once by hand, then authorize the workflow:
 
@@ -58,7 +58,7 @@ npm login
 bun run build:data-package
 cd dist/lmfpd-data
 npm publish --access public --tag latest
-npm trust github lmfpd-data --repo Ikaleio/lm-detector \
+npm trust github lmfpd-data --repo Ikaleio/dubias \
   --file publish-data.yml --allow-publish --yes
 ```
 

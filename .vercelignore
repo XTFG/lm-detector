@@ -10,7 +10,7 @@ web/public/data/
 .env.*
 AGENTS.md
 data/.pending-enrollment/
-data/.enrollments/
 data/collections/
+holdout/
 *.lock/
 runs/

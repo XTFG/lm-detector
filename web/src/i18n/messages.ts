@@ -29,7 +29,7 @@ export const zhDisclaimerCheck = {
 
 export const zh = {
   app: {
-    name: 'Fingerprint Detector',
+    name: 'Dubias',
     description: '让模型随手写几百个整数，识别 API 背后的大语言模型。',
     detect: '检测',
     library: '样本库',
@@ -43,8 +43,8 @@ export const zh = {
     navigation: '主导航',
     recommended: '推荐',
     language: '切换语言，当前：{language}',
-    repository: 'GitHub 仓库：Ikaleio/lm-detector',
-    star: '在 GitHub 上为 Ikaleio/lm-detector 点 Star',
+    repository: 'GitHub 仓库：Ikaleio/dubias',
+    star: '在 GitHub 上为 Ikaleio/dubias 点 Star',
     footer: '指纹分析在本浏览器中完成。API 请求按“连接方式”直接发往接口，或经代理转发。本站代理不保存 Key。',
     disclaimer: '免责声明',
     notFound: '这个页面不存在',
@@ -197,7 +197,7 @@ export const zh = {
     health: {
       ok: 'Worker 可用。',
       forbidden: '该地址有响应，但不允许本页面读取。请确认它部署的是 worker/main.js，并把 {origin} 加入 Worker 的 ALLOWED_ORIGINS。',
-      invalid: '该地址有响应，但不是 Fingerprint 代理。请检查 Worker 地址。',
+      invalid: '该地址有响应，但不是 Dubias 代理。请检查 Worker 地址。',
       unreachable: '无法连接该地址。请检查 Worker 地址和网络连接。',
     },
     deployTitle: '部署自己的 Worker',
@@ -430,7 +430,7 @@ export type Messages = typeof zh
 
 export const en: Messages = {
   app: {
-    name: 'Fingerprint Detector',
+    name: 'Dubias',
     description: 'Identify the large language model behind an API from a few hundred first-instinct integers.',
     detect: 'Detect',
     library: 'Library',
@@ -444,8 +444,8 @@ export const en: Messages = {
     navigation: 'Main navigation',
     recommended: 'Recommended',
     language: 'Change language, current: {language}',
-    repository: 'GitHub repository: Ikaleio/lm-detector',
-    star: 'Star Ikaleio/lm-detector on GitHub',
+    repository: 'GitHub repository: Ikaleio/dubias',
+    star: 'Star Ikaleio/dubias on GitHub',
     footer: "The fingerprint analysis runs in this browser. API requests go to the API directly or through a proxy, as set in Connection. This site's proxy does not store keys.",
     disclaimer: 'Disclaimer',
     notFound: 'This page does not exist',
@@ -598,7 +598,7 @@ export const en: Messages = {
     health: {
       ok: 'The Worker is available.',
       forbidden: 'The address responded, but this page cannot read the response. Make sure that the address runs worker/main.js. Then add {origin} to ALLOWED_ORIGINS of the Worker.',
-      invalid: 'The address responded, but it is not a Fingerprint proxy. Check the Worker URL.',
+      invalid: 'The address responded, but it is not a Dubias proxy. Check the Worker URL.',
       unreachable: 'The address cannot be reached. Check the Worker URL and the network connection.',
     },
     deployTitle: 'Deploy your own Worker',

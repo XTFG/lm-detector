@@ -7,7 +7,7 @@ async function isRepository(directory: string): Promise<boolean> {
   let manifest: { name?: string; private?: boolean; workspaces?: string[] }
   try { manifest = JSON.parse(await readFile(join(directory, 'package.json'), 'utf8')) }
   catch (error) { if (missing(error) || error instanceof SyntaxError) return false; throw error }
-  if (manifest.name !== 'lm-fingerpoint-detector' || !manifest.private || !Array.isArray(manifest.workspaces) || !manifest.workspaces.includes('cli') || !manifest.workspaces.includes('shared')) return false
+  if (manifest.name !== 'lmfpd-monorepo' || !manifest.private || !Array.isArray(manifest.workspaces) || !manifest.workspaces.includes('cli') || !manifest.workspaces.includes('shared')) return false
   try {
     const [reference, bank] = await Promise.all(['unified_reference.jsonl', 'unified_bank.json'].map(name => stat(join(directory, 'data', name))))
     return reference.isFile() && bank.isFile()
@@ -38,7 +38,7 @@ export function collectionDirectory(explicit: string | undefined, repository: st
 export async function enrollmentDirectory(explicit: string | undefined, repository: string | null, interactive: boolean): Promise<{ path: string; automatic: boolean }> {
   if (explicit !== undefined && !explicit.trim()) throw new Error('--data-dir cannot be empty.')
   if (!explicit && !interactive) throw new Error('Non-interactive enrollment requires an explicit --data-dir.')
-  if (!explicit && !repository) throw new Error('No FPD repository found. Specify --data-dir to choose the destination.')
+  if (!explicit && !repository) throw new Error('No Dubias repository found. Specify --data-dir to choose the destination.')
   const path = explicit ? resolve(explicit) : join(repository!, 'data')
   let info
   try { info = await stat(path) } catch (error) {

@@ -1,5 +1,5 @@
 {
-  "name": "lm-fingerpoint-detector",
+  "name": "lmfpd-monorepo",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -37,10 +37,12 @@
     "sample": "bun cli/fpd.ts sample",
     "vercel-build": "bun run build && rm web/dist/_worker.js",
     "enroll": "bun cli/fpd.ts enroll",
-    "retrain": "bun cli/fpd.ts retrain"
+    "retrain": "bun cli/fpd.ts retrain",
+    "holdout:collect": "bun holdout/collect.ts",
+    "holdout:evaluate": "bun holdout/evaluate.ts"
   },
   "devDependencies": {
-    "@fingerpoint/cli": "workspace:*",
+    "@lmfpd/cli": "workspace:*",
     "@types/node": "^22.20.2",
     "typescript": "^7.0.2",
     "wrangler": "^4.136.2"

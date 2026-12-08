@@ -19,7 +19,7 @@ import { docsHref } from '@/lib/docs'
 import { REPOSITORY_URL } from '@/lib/repository'
 import * as client from '@/lib/client'
 import { loadDetector } from '@/lib/detector'
-import type { Bank } from '@fingerpoint/shared/types'
+import type { Bank } from '@lmfpd/shared/types'
 
 const { commit, time: buildTime } = __BUILD__
 
@@ -120,9 +120,6 @@ export function AppShell({ detect }: { detect: ReactNode }) {
     const observer = new ResizeObserver(measure)
     observer.observe(nav)
     return () => observer.disconnect()
-  }, [pathname, t])
-  useEffect(() => {
-    document.title = `${t(pathname.startsWith('/library') ? 'library.title' : 'detect.title')} · ${t('app.name')}`
   }, [pathname, t])
   const links = [
     { to: '/', label: t('app.detect'), end: true },

@@ -2,7 +2,7 @@ import type { Messages } from './messages'
 
 export const ja: Messages = {
   app: {
-    name: 'Fingerprint Detector',
+    name: 'Dubias',
     description: 'モデルに思いつくまま数百個の整数を書かせて、API の背後にある大規模言語モデルを識別します。',
     detect: '検出',
     library: 'サンプルライブラリ',
@@ -16,8 +16,8 @@ export const ja: Messages = {
     navigation: 'メインナビゲーション',
     recommended: 'おすすめ',
     language: '言語を切り替え（現在：{language}）',
-    repository: 'GitHub リポジトリ：Ikaleio/lm-detector',
-    star: 'GitHub で Ikaleio/lm-detector に Star を付ける',
+    repository: 'GitHub リポジトリ：Ikaleio/dubias',
+    star: 'GitHub で Ikaleio/dubias に Star を付ける',
     footer: '指紋分析はこのブラウザ内で行われます。API リクエストは「接続方式」に従って API へ直接送信されるか、プロキシ経由で転送されます。本サイトのプロキシは Key を保存しません。',
     disclaimer: '免責事項',
     notFound: 'このページは存在しません',
@@ -170,7 +170,7 @@ export const ja: Messages = {
     health: {
       ok: 'Worker は利用可能です。',
       forbidden: 'この URL は応答しましたが、このページから読み取れません。worker/main.js がデプロイされていることを確認し、Worker の ALLOWED_ORIGINS に {origin} を追加してください。',
-      invalid: 'この URL は応答しましたが、Fingerprint のプロキシではありません。Worker の URL を確認してください。',
+      invalid: 'この URL は応答しましたが、Dubias のプロキシではありません。Worker の URL を確認してください。',
       unreachable: 'この URL に接続できません。Worker の URL とネットワーク接続を確認してください。',
     },
     deployTitle: '自前の Worker をデプロイ',

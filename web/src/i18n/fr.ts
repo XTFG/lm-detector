@@ -2,7 +2,7 @@ import type { Messages } from './messages'
 
 export const fr: Messages = {
   app: {
-    name: 'Fingerprint Detector',
+    name: 'Dubias',
     description: 'Identifiez le grand modèle de langage derrière une API à partir de quelques centaines d’entiers écrits au hasard.',
     detect: 'Détecter',
     library: 'Bibliothèque',
@@ -16,8 +16,8 @@ export const fr: Messages = {
     navigation: 'Navigation principale',
     recommended: 'Recommandé',
     language: 'Changer de langue, actuelle : {language}',
-    repository: 'Dépôt GitHub : Ikaleio/lm-detector',
-    star: 'Mettre une Star à Ikaleio/lm-detector sur GitHub',
+    repository: 'Dépôt GitHub : Ikaleio/dubias',
+    star: 'Mettre une Star à Ikaleio/dubias sur GitHub',
     footer: 'L’analyse d’empreinte s’effectue dans ce navigateur. Les requêtes API partent directement vers l’API ou via un proxy, selon le réglage « Connexion ». Le proxy du site ne conserve pas les clés.',
     disclaimer: 'Avertissement',
     notFound: 'Cette page n’existe pas',
@@ -170,7 +170,7 @@ export const fr: Messages = {
     health: {
       ok: 'Le Worker est disponible.',
       forbidden: 'L’adresse répond, mais cette page ne peut pas lire la réponse. Vérifiez qu’elle exécute worker/main.js, puis ajoutez {origin} à ALLOWED_ORIGINS du Worker.',
-      invalid: 'L’adresse répond, mais ce n’est pas un proxy Fingerprint. Vérifiez l’URL du Worker.',
+      invalid: 'L’adresse répond, mais ce n’est pas un proxy Dubias. Vérifiez l’URL du Worker.',
       unreachable: 'Adresse injoignable. Vérifiez l’URL du Worker et la connexion réseau.',
     },
     deployTitle: 'Déployer votre propre Worker',
