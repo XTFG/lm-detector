@@ -11,7 +11,6 @@ import { PixelShader, PixelSpinner } from '@/components/pixel-shader'
 import { downloadBytes, downloadFraction, ProgressCells } from '@/components/detector-progress'
 import { useDetectorDownload } from '@/lib/detector'
 import { Segmented } from '@/components/segmented'
-import { useLoadedBank } from '@/lib/bank-context'
 import { RecentModels } from '@/components/recent-models'
 import { ResultPanel } from '@/components/result-panel'
 import { SampleCard, SampleStrip, isBusyState, type Mode, type SampleUI } from '@/components/sample-card'
@@ -24,6 +23,8 @@ import { exportResultImage } from '@/lib/export-image'
 import { useMotionPreset } from '@/lib/motion'
 import { useModelMatchCelebration } from '@/lib/use-model-match-celebration'
 import { trackDetection } from '@/lib/telemetry'
+import { apiEffortLabel, apiHostname, apiStatsEnabled } from '@/lib/detection-stats'
+import { SITE_PROXY } from '@/lib/route'
 import { useTokenizerProbe } from '@/lib/use-tokenizer-probe'
 import { useConnectionRoute } from '@/lib/use-connection-route'
 import { docsHref } from '@/lib/docs'
@@ -43,13 +44,12 @@ function safeError(message: string | undefined, key: string): string | undefined
   if (!message) return undefined
   const redacted = key ? message.replaceAll(key, '[REDACTED]') : message
   return redactPrivateMetadata(redacted
-    .replace(/\bBearer\s+[^\s"',;]+/gi, 'Bearer [REDACTED]')
+    .replace(/\b(?:Bearer|Basic)\s+[^\s"',;]+/gi, '[REDACTED]')
     .replace(/\bsk-[\w-]+/g, '[REDACTED]')
     .replace(/((?:api[_-]?key|authorization|access_token|refresh_token)["']?\s*[:=]\s*["']?)[^\s"',;}]+/gi, '$1[REDACTED]'))
 }
 
 export default function DetectRoute() {
-  const bank = useLoadedBank()
   const i18n = useI18n()
   const { t, percent } = i18n
   const { snappy, smooth, reduced } = useMotionPreset()
@@ -208,8 +208,20 @@ export default function DetectRoute() {
   async function sampleOne(index: number, requestConfig: WebApiConfig, controller: AbortController, route: client.Route): Promise<boolean> {
     const current = () => mounted.current && runs.current.get(index) === controller
     if (!current()) return false
+    const apiHost = route.kind === 'proxy' && route.endpoint === SITE_PROXY && apiStatsEnabled()
+      ? apiHostname(requestConfig.baseUrl) : undefined
     let accepted = false
     let startedAt: number | undefined
+
+    // Keep the options from this attempt even if the user edits the form before opening details.
+    function errorDetails(message?: string) {
+      if (!message) return undefined
+      const { apiKey, format, effort, serviceTier } = requestConfig
+      const settings: string[] = [format]
+      if (effort && effort !== 'default') settings.push(`effort=${effort}`)
+      if (serviceTier !== 'default') settings.push(`tier=${serviceTier}`)
+      return safeError(`${message}\n\n${settings.join(' · ')}`, apiKey)
+    }
 
     function applyProgress(progress: CollectionProgress) {
       const challenge = progress.challenges?.[0]
@@ -221,7 +233,7 @@ export default function DetectRoute() {
       if ((state === 'done' || state === 'capped') && challenge.text.trim()) {
         accepted = true
         sampled.current[index] = requestConfig
-        patch(index, { text: challenge.text, draftText: undefined, state, elapsedMs, throughput: challenge.throughput, errorCode: undefined, httpStatus: undefined, errorText: undefined })
+        patch(index, { text: challenge.text, apiHost, draftText: undefined, state, elapsedMs, throughput: challenge.throughput, errorCode: undefined, httpStatus: undefined, errorText: undefined })
         setResult(null)
       } else {
         const previous = samplesRef.current[index]
@@ -230,7 +242,7 @@ export default function DetectRoute() {
           state, elapsedMs, throughput: challenge.throughput,
           errorCode: state === 'rejected' ? challenge.errorCode : undefined,
           httpStatus: state === 'rejected' ? challenge.httpStatus : undefined,
-          errorText: state === 'rejected' ? safeError(challenge.error, requestConfig.apiKey) : undefined,
+          errorText: state === 'rejected' ? errorDetails(challenge.error) : undefined,
         })
       }
     }
@@ -241,10 +253,26 @@ export default function DetectRoute() {
       if (!current()) return false
       const coded = error as CodedError
       const sample = samplesRef.current[index]
-      if (isBusyState(sample.state)) patch(index, { state: 'rejected', draftText: sample.text.trim() ? undefined : sample.draftText, errorCode: coded?.code, httpStatus: coded?.httpStatus, errorText: safeError(error instanceof Error ? error.message : undefined, requestConfig.apiKey) })
+      if (isBusyState(sample.state)) patch(index, { state: 'rejected', draftText: sample.text.trim() ? undefined : sample.draftText, errorCode: coded?.code, httpStatus: coded?.httpStatus, errorText: errorDetails(error instanceof Error ? error.message : undefined) })
     }
     if (current()) runs.current.delete(index)
     return accepted
+  }
+
+  // An edited reply or a mix of upstreams cannot be attributed to one API host.
+  function sampledOrigin(analysis: Analysis) {
+    if (!apiStatsEnabled() || !apiHostname(config.baseUrl)) return
+    let host: string | undefined
+    const efforts = new Set<string>()
+    for (const { index, accepted } of analysis.diagnostics) {
+      if (!accepted) continue
+      const { apiHost } = samplesRef.current[index]
+      const request = sampled.current[index]
+      if (!apiHost || !request || request.model !== config.model || (host && host !== apiHost)) return
+      host = apiHost
+      efforts.add(apiEffortLabel(request.effort))
+    }
+    if (host) return { apiHost: host, effort: efforts.size === 1 ? [...efforts][0] : 'mixed' }
   }
 
   async function verify() {
@@ -258,12 +286,15 @@ export default function DetectRoute() {
     setPalette(null)
     try {
       // The result is the number fingerprint alone; a probe still running keeps going beside it.
-      const analysis = await client.analyze(outputs, bank)
+      const analysis = await client.analyze(outputs)
       if (!mounted.current || verifying.current !== token) return
       const model = mode === 'api' ? config.model : null
       setResultModel(model)
       setResult(analysis)
-      if (model) trackDetection(model, analysis)
+      if (model) {
+        const origin = sampledOrigin(analysis)
+        if (origin) void trackDetection(model, analysis, origin)
+      }
       // The palette only illustrates the result; a failed download leaves it out without delaying the ranking.
       client.answerPalette(outputs, analysis).then(cells => {
         if (mounted.current && generation.current === run) setPalette(cells)
@@ -326,7 +357,7 @@ export default function DetectRoute() {
 
   function edit(i: number, text: string) {
     if (runs.current.has(i) || verifying.current) return
-    patch(i, { text, draftText: undefined, state: 'idle', errorCode: undefined, httpStatus: undefined, errorText: undefined, elapsedMs: undefined, throughput: undefined })
+    patch(i, { text, apiHost: undefined, draftText: undefined, state: 'idle', errorCode: undefined, httpStatus: undefined, errorText: undefined, elapsedMs: undefined, throughput: undefined })
     setResult(null)
   }
 

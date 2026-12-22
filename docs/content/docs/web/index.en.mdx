@@ -6,6 +6,8 @@ icon: Globe
 
 The detection website [lm.ikale.io](https://lm.ikale.io) is a pure frontend app. Challenge generation, feature extraction, and ranking all run in the browser, and the reference bank is served as static files. The website only runs detection and browses the reference bank read-only. It never writes any reply to the reference bank. Your API key is sent only when a request goes out, to the API you enter or to a forwarding proxy, as the connection mode you choose decides; see [Connection](./connection.mdx).
 
+The browser downloads the model index and detector in parallel and prepares ranking features in the background. You can start detection at any time. If a candidate is still pending, the browser computes its features during that round. When local storage is available, the browser caches features derived from public reference numbers, currently about 73 MB for the entire bank. On later visits it checks the numbers, grouping and algorithm version for each model and recomputes only missing or outdated entries. This cache does not store your replies. Clearing site data makes the next visit rebuild it.
+
 "New models", next to the detection page title, lists up to five models added to the library in the last 7 days, by the browser's clock. Each model shows how many days ago it was added; hover to see the date. Models from OpenAI, Anthropic, DeepSeek, Gemini, and GLM come first, and both groups list the most recently added first. The list is hidden when no model was added in that period. It keeps to one line and shows only the leading models that fit. On narrow screens it moves below the title. Click a model name to open its library page. A model's added time is the time recorded on its earliest reference batch.
 
 ## Sampling modes
@@ -13,9 +15,13 @@ The detection website [lm.ikale.io](https://lm.ikale.io) is a pure frontend app.
 <Tabs items={['Manual', 'API']}>
   <Tab value="Manual">
     The page generates three challenges. Send each challenge to the target model separately (for example, in a new conversation in a chat interface), then paste each answer into its sample box. This mode suits the case where you have a chat interface but no API key. Prompts and replies are not translated, and switching the interface language does not change them.
+
+    After a successful copy, the button shows a check mark and “Copied” for two seconds.
   </Tab>
   <Tab value="API">
     After you fill in the API configuration, the page sends requests upstream one at a time or in parallel with the selected protocol, and shows each reply as it is generated. Verification can start automatically after sampling finishes. Each sample is drawn on its own: while one sample is sampling, you can still start, stop, edit, or clear the others. Stop on a sample card ends only that sample; Stop in the action bar ends all of them.
+
+    If sampling fails, the card shows a troubleshooting hint and the HTTP error status when available. Select “View error details” to see the redacted error message, the protocol and any reasoning effort or service tier you chose for that attempt. Some gateways return 503 when no available account supports the requested settings. Check the model and parameters before retrying.
   </Tab>
 </Tabs>
 
@@ -26,9 +32,9 @@ Before any reply is filled in, "New prompts" in the action bar replaces all thre
 | Field | Description |
 | --- | --- |
 | Base URL | Base URL or complete endpoint. An address that ends in a protocol endpoint (such as `/chat/completions`) is used as it is, an address that ends in `/v1` gets the endpoint added, and any other address gets `/v1` and the endpoint added; for an API whose base path is not `/v1`, enter the complete endpoint |
-| Model | The model name in the request |
+| Model | The model name in the request. You can type it, or choose Fetch model list to call `GET /models` with the current Base URL and API key, using the selected [Connection](./connection.mdx) setting (OpenAI-compatible APIs; the Messages protocol sends `x-api-key` and `anthropic-version`). Addresses with or without `/v1`, and complete endpoints, are accepted. Results appear in a filterable list; you can still type a name. Failures (for example 401, an empty list, or a browser CORS block on a direct call) are shown under the field |
 | API key | Hidden by default. You can toggle it visible |
-| Reasoning effort | Can be left blank, or set to any `reasoning_effort` value that the upstream supports |
+| Reasoning effort | Can be left blank, or set to any `reasoning_effort` value that the upstream supports. If the API returns fields such as `supported_parameters`, `reasoning`, or `supported_reasoning_efforts`, those values are offered as clickable options; otherwise a built-in table maps the model name to common values (for example minimal/low/medium/high for GPT-5 and the o-series, Claude thinking models, or Gemini thinking). The table is for reference only |
 | Protocol | Chat Completions, Responses, Messages, or Gemini API |
 | Service tier | Flex, Default, Fast, or Ultrafast. Default sends no parameter. Messages sends `speed` with the `anthropic-beta: fast-mode-2026-02-01` header; Chat Completions and Responses send `service_tier` |
 
@@ -63,13 +69,17 @@ If the smallest valid number of a sample is 200 or more, the page marks its dist
   A model outside the bank still gets a "closest" candidate. A result with the same name as the claimed model is supporting evidence, but it cannot prove identity on its own. A result naming another model does not directly prove that the model was substituted, because the fingerprints of some models are naturally close. This site cannot reliably detect intermittent model substitution.
 </Callout>
 
+## Reference effort
+
+The detector ranks candidate models. It cannot determine which reasoning effort produced a reply. Select the top candidate’s name to see the effort settings used to collect its reference replies in the library. Ranking uses all enrolled levels for each identity. The effort setting in API mode only controls outgoing requests.
+
+The library lists each identity once. If it has several effort levels, select a level on the detail page to see its replies and counts. The original challenge numbers stay in place. A per-challenge override takes precedence over the batch setting. “Default” means no explicit effort was sent. “Not recorded” marks missing historical metadata. Multiple request models can share a fingerprint identity. The reply headers then show the requested model as well.
+
 ## Export
 
 - **PNG image**: generated in a browser Canvas at twice the pixel density. It contains the site name, the date, the top candidate, the top five entries, the number of valid samples, and a note on the limitations, in the current language and theme. It does not contain the API key, the Base URL, the model ID you entered, or the reply text.
 - **JSON**: the candidate list and the confidence values; once the probe has ended, also the tokenizer probe report (the verdict, the check against the model you entered, and the count of every request). It contains neither the API address nor the API key.
-- **Library page**: browse reference replies by model, each with its original prompt. You can search, filter by family, and export to JSONL. Keys and authorization fields are removed before export. The model list shows the most recently updated models first; a model's update time is the record time of its newest reference batch. You can also sort by sample count or name.
-
-In the Simplified Chinese interface, the model detail pages for `openpangu-2.0-pro` and `openpangu-2.0-flash` omit the fingerprint similarity list.
+- **Library page**: browse reference replies by model, each with its original prompt. You can search, filter by family and reasoning effort, and export to JSONL. Keys and authorization fields are removed before export. The model list shows the most recently updated models first; a model's update time is the record time of its newest reference batch. You can also sort by sample count or name.
 
 ## Related pages
 

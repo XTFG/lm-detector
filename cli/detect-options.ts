@@ -19,6 +19,8 @@ export function parseApi(value: string): CliApi {
 
 export interface DetectOptions extends DetectionOptions {
   api: CliApi
+  models: string[]
+  retries: number
   input?: string
   output?: string
   bank?: string
@@ -28,12 +30,19 @@ export interface DetectOptions extends DetectionOptions {
   tokenizerBank?: string
   /** Send each prompt as an image; `detect.ts` then loads `renderPrompt`. */
   image: boolean
+  codexCli: boolean
+  codexCliPath: string
 }
 
-export function positiveInteger(value: string, name: string, maximum = Number.MAX_SAFE_INTEGER) {
+function parseModels(values: string[] | undefined, envModel: string | undefined): string[] {
+  const raw = values?.length ? values : envModel ? [envModel] : []
+  return raw.flatMap(item => item.split(',')).map(item => item.trim()).filter(Boolean)
+}
+
+function integer(value: string, name: string, minimum: number, maximum = Number.MAX_SAFE_INTEGER) {
   const number = Number(value)
-  if (!/^\d+$/.test(value) || !Number.isSafeInteger(number) || number < 1 || number > maximum) {
-    throw new Error(`${name} must be an integer from 1 to ${maximum}.`)
+  if (!/^\d+$/.test(value) || !Number.isSafeInteger(number) || number < minimum || number > maximum) {
+    throw new Error(`${name} must be an integer from ${minimum} to ${maximum}.`)
   }
   return number
 }
@@ -41,9 +50,9 @@ export function positiveInteger(value: string, name: string, maximum = Number.MA
 export function parseOptions(args: string[], env = process.env, command: 'detect' | 'tokenizer' = 'detect'): DetectOptions | undefined {
   const standalone = command === 'tokenizer'
   const { values } = parseArgs({ args: args.map(arg => arg === '-ns' ? '--no-stream' : arg), options: {
-    model: { type: 'string', short: 'm' }, apikey: { type: 'string', short: 'k' }, baseurl: { type: 'string', short: 'b' },
+    model: { type: 'string', short: 'm', multiple: true }, apikey: { type: 'string', short: 'k' }, baseurl: { type: 'string', short: 'b' },
     api: { type: 'string', short: 'a' }, count: { type: 'string' }, parallel: { type: 'string', short: 'p' },
-    repeat: { type: 'string', short: 'n' }, strict: { type: 'boolean', short: 's' },
+    repeat: { type: 'string', short: 'n' }, retries: { type: 'string', short: 'r' }, strict: { type: 'boolean', short: 's' },
     'no-stream': { type: 'boolean' }, timeout: { type: 'string' }, effort: { type: 'string', short: 'e' },
     'service-tier': { type: 'string', short: 't' },
     input: { type: 'string' }, output: { type: 'string' }, bank: { type: 'string' },
@@ -51,12 +60,20 @@ export function parseOptions(args: string[], env = process.env, command: 'detect
     'base-url': { type: 'string' }, 'api-key': { type: 'string' },
     'no-update-check': { type: 'boolean' }, tokenizer: { type: 'boolean' },
     'max-probes': { type: 'string' }, 'tokenizer-bank': { type: 'string' }, image: { type: 'boolean' },
+    'codex-cli': { type: 'boolean' }, 'codex-cli-path': { type: 'string' },
   }, strict: true, allowPositionals: false })
   if (values.help) return undefined
   if (standalone) {
-    const unsupported = (['count', 'repeat', 'strict', 'bank', 'challenges', 'tokenizer', 'no-update-check', 'image'] as const)
+    const unsupported = (['count', 'repeat', 'retries', 'strict', 'bank', 'challenges', 'tokenizer', 'no-update-check', 'image', 'codex-cli', 'codex-cli-path'] as const)
       .filter(name => values[name] !== undefined)
     if (unsupported.length) throw new Error(`fpd tokenizer does not use ${unsupported.map(name => `--${name}`).join(', ')}. Use fpd detect for number fingerprint detection.`)
+  }
+  const codexCli = !!values['codex-cli'] || values['codex-cli-path'] !== undefined
+  if (codexCli && values.input) throw new Error('--codex-cli cannot be combined with --input; it uses local Codex CLI processes for live sampling.')
+  if (codexCli) {
+    const unsupported = (['api', 'apikey', 'api-key', 'baseurl', 'base-url', 'service-tier', 'no-stream', 'image', 'tokenizer', 'max-probes', 'tokenizer-bank'] as const)
+      .filter(name => values[name] !== undefined).map(name => `--${name}`)
+    if (unsupported.length) throw new Error(`--codex-cli does not use ${unsupported.join(', ')}. Pass only the model, effort, sampling, and output options.`)
   }
   const api = parseApi(values.api ?? 'responses')
   // Aliases come first, so `f` means fast rather than flex.
@@ -64,22 +81,22 @@ export function parseOptions(args: string[], env = process.env, command: 'detect
   const serviceTier = Object.hasOwn(TIER_ALIASES, tierInput) ? TIER_ALIASES[tierInput] : SERVICE_TIERS.find(tier => tier.startsWith(tierInput))
   if (!tierInput || !serviceTier) throw new Error('--service-tier must be flex, default, fast, or ultrafast, a prefix, or an alias: f, uf, slow, priority, standard.')
   if (!values.input && api === 'gemini' && serviceTier === 'ultrafast') throw new Error('Gemini API service tiers are default, flex, and priority (fast).')
-  const count = positiveInteger(values.count ?? '3', '--count', 3)
-  const parallel = standalone ? positiveInteger(values.parallel ?? '4', '--parallel', 4)
-    : Math.min(positiveInteger(values.parallel ?? '3', '--parallel', 3), count)
-  const repeat = positiveInteger(values.repeat ?? '1', '--repeat')
+  const count = integer(values.count ?? '3', '--count', 1, 3)
+  const parallel = standalone ? integer(values.parallel ?? '4', '--parallel', 1, 4)
+    : Math.min(integer(values.parallel ?? '3', '--parallel', 1, 3), count)
+  const repeat = integer(values.repeat ?? '1', '--repeat', 1)
+  const retries = integer(values.retries ?? '1', '--retries', 0)
   const timeout = Number(values.timeout ?? (standalone ? String(PROBE_TIMEOUT_MS / 1000) : '120'))
   if (!Number.isFinite(timeout) || timeout < 0.001 || timeout > 2_147_483.647) {
     throw new Error('--timeout must be between 0.001 and 2147483.647 seconds.')
   }
-  if (values.input && (repeat !== 1 || values.challenges || values.count !== undefined)) {
-    throw new Error('--input cannot be combined with --repeat, --challenges, or --count.')
+  if (values.input && (repeat !== 1 || values.challenges || values.count !== undefined || values.retries !== undefined)) {
+    throw new Error('--input cannot be combined with --repeat, --challenges, --count, or --retries.')
   }
   if (values.strict && count !== 3) {
     throw new Error('--strict requires --count 3. Use relaxed mode for one or two samples without confidence scores.')
   }
-  const maxProbes = positiveInteger(values['max-probes'] ?? String(TOKENIZER_MODEL.maximumProbes), '--max-probes', 60)
-  if (maxProbes < TOKENIZER_MODEL.minimumProbes) throw new Error(`--max-probes must be an integer from ${TOKENIZER_MODEL.minimumProbes} to 60.`)
+  const maxProbes = integer(values['max-probes'] ?? String(TOKENIZER_MODEL.maximumProbes), '--max-probes', TOKENIZER_MODEL.minimumProbes, 60)
   // Without --tokenizer, the probe options are mistakes; with --input, no request is sent, but --tokenizer-bank still
   // recomputes a probe saved in the file.
   const unused = (values.input ? ['tokenizer', 'max-probes', 'image'] as const : standalone || values.tokenizer ? [] : ['max-probes', 'tokenizer-bank'] as const)
@@ -90,26 +107,39 @@ export function parseOptions(args: string[], env = process.env, command: 'detect
       ? `${names} ${verb} only to live detection. --input sends no requests. It shows the tokenizer probe saved in the file, if any. Remove ${names}.`
       : `${names} ${verb} only to the tokenizer probe. Add --tokenizer to run the probe, or remove ${names}.`)
   }
+  const models = parseModels(values.model, env.MODEL)
+  if (standalone && models.length > 1) {
+    throw new Error('fpd tokenizer checks one model at a time.')
+  }
+  if (values.input && models.length > 1) {
+    throw new Error('--input cannot be combined with multiple models.')
+  }
   const config: ApiConfig = {
-    model: (values.model ?? env.MODEL ?? '').trim(),
+    model: models[0] ?? '',
     apiKey: (values.apikey ?? values['api-key'] ?? env.API_KEY ?? '').trim(),
     baseUrl: (values.baseurl ?? values['base-url'] ?? env.BASE_URL ?? '').trim(),
     format: cliApiFormat(api),
     serviceTier, stream: !values['no-stream'], effort: values.effort ?? '',
   }
+  if (codexCli) {
+    config.apiKey = ''
+    config.baseUrl = ''
+  }
   if (!values.input) {
-    for (const [name, value, variable] of [
-      ['model', config.model, 'MODEL'], ['apikey', config.apiKey, 'API_KEY'], ['baseurl', config.baseUrl, 'BASE_URL'],
-    ]) {
-      if (!value) throw new Error(`Set --${name} or the ${variable} environment variable.`)
+    if (!config.model) throw new Error('Set --model or the MODEL environment variable.')
+    if (!codexCli) {
+      for (const [name, value, variable] of [['apikey', config.apiKey, 'API_KEY'], ['baseurl', config.baseUrl, 'BASE_URL']]) {
+        if (!value) throw new Error(`Set --${name} or the ${variable} environment variable.`)
+      }
     }
   }
   return {
-    config, api, count, parallel, repeat, timeoutMs: Math.round(timeout * 1000),
+    config, api, models, count, parallel, repeat, retries, timeoutMs: Math.round(timeout * 1000),
     strict: !!values.strict, json: !!values.json,
     updateCheck: !values['no-update-check'] && !env.FPD_NO_UPDATE_CHECK && !env.NO_UPDATE_NOTIFIER,
     input: values.input, output: values.output, bank: values.bank, challenges: values.challenges,
     tokenizer: standalone ? !values.input : !!values.tokenizer, maxProbes, tokenizerBank: values['tokenizer-bank'],
-    image: !!values.image,
+    image: !!values.image, codexCli,
+    codexCliPath: (values['codex-cli-path'] ?? env.CODEX_CLI ?? 'codex').trim() || 'codex',
   }
 }

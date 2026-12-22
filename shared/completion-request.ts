@@ -15,6 +15,16 @@ export const SPEED_BETA = 'fast-mode-2026-02-01'
 export const sendsSpeed = (config: Pick<ApiConfig, 'format' | 'serviceTier'>) =>
   config.format === 'anthropic' && config.serviceTier !== undefined && config.serviceTier !== 'default'
 
+/** OpenCode Zen/Go rejects requests without an `x-opencode-session` header. The proxy in `worker/main.js` repeats this check. */
+export function isOpenCodeUrl(url: string): boolean {
+  try {
+    return new URL(url).hostname === 'opencode.ai'
+  } catch {
+    return false
+  }
+}
+export const openCodeSessionId = () => `ses_${crypto.randomUUID()}`
+
 export function completionHeaders(config: Pick<ApiConfig, 'format' | 'serviceTier'>, apiKey: string, stream: boolean) {
   const headers: Record<string, string> = { 'Content-Type': 'application/json', Accept: stream ? 'text/event-stream' : 'application/json' }
   if (config.format === 'anthropic') {

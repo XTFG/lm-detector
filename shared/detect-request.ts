@@ -1,5 +1,5 @@
 import { stripVTControlCharacters } from 'node:util'
-import { completionBody, completionHeaders, type ImagePrompt, type PromptRenderer } from './completion-request'
+import { completionBody, completionHeaders, isOpenCodeUrl, openCodeSessionId, type ImagePrompt, type PromptRenderer } from './completion-request'
 import { geminiEndpoint, geminiMethod } from './api-url'
 import { geminiContent } from './completion'
 import { parseNumbers } from './fingerprint-core.js'
@@ -52,7 +52,11 @@ export interface Sample {
   throughput?: Throughput
   responseModel?: string
   responseId?: string
+  /** Process transport session, such as the Codex CLI thread ID. */
+  transportSessionId?: string
   error?: string
+  /** Earlier failed attempts for this challenge, in order, when the CLI retried it. */
+  previousAttempts?: Sample[]
 }
 
 export const minimumNumbers = (expected: number) => Math.max(80, Math.ceil(expected * 0.55))
@@ -70,7 +74,9 @@ const responseText = (data: Payload) => items(data.output).filter(item => item.t
 
 /** The URL, headers, and body of one detection request. Throws when the base URL is invalid for the API. */
 export function buildDetectRequest(config: ApiConfig, prompt: string | ImagePrompt) {
+  const url = requestEndpoint(config)
   const headers = completionHeaders(config, config.apiKey, config.stream ?? true)
+  if (isOpenCodeUrl(url)) headers['x-opencode-session'] = openCodeSessionId()
   const body = completionBody(config, prompt)
   if (config.format === 'responses') delete body.max_output_tokens
   else if (config.format === 'openai') {
@@ -78,7 +84,7 @@ export function buildDetectRequest(config: ApiConfig, prompt: string | ImageProm
     // Chat Completions streams report usage only on request; usage gives exact output speed.
     if (body.stream) body.stream_options = { include_usage: true }
   }
-  return { url: requestEndpoint(config), headers, body }
+  return { url, headers, body }
 }
 
 export async function requestSample(

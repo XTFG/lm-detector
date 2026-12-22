@@ -95,21 +95,21 @@ wheels = [
 
 [[package]]
 name = "lmfpd"
-version = "0.2.2"
+version = "0.4.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx", extra = ["socks"] },
     { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.11'" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version == '3.11.*'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
-    { name = "zstandard" },
+    { name = "zstandard", marker = "python_full_version < '3.14'" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "httpx", extras = ["socks"], specifier = ">=0.28" },
     { name = "numpy", specifier = ">=1.26" },
-    { name = "zstandard", specifier = ">=0.23" },
+    { name = "zstandard", marker = "python_full_version < '3.14'", specifier = ">=0.23" },
 ]
 
 [[package]]

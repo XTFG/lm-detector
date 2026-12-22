@@ -6,7 +6,9 @@ import { PROBE_OUTPUT_TOKENS, PROBE_TIMEOUT_MS } from '@lmfpd/shared/tokenizer-p
 const sections = [
   { title: 'CONNECTION', options: [
     ['-b, --baseurl URL', 'Base URL or complete endpoint. Env: BASE_URL.'],
-    ['-m, --model MODEL', 'Model to request. Env: MODEL.'],
+    ['-m, --model MODEL', 'Model to request. Comma-separated or repeated for sequential multi-model detection. Env: MODEL.'],
+    ['--codex-cli', 'Sample through independent local codex exec processes instead of an HTTP API.'],
+    ['--codex-cli-path PATH', 'Codex executable. Env: CODEX_CLI. Default: codex. Implies --codex-cli. Windows requires an explicit native codex.exe; .cmd shims are unsupported.'],
     ['-k, --apikey KEY', 'API key. Env: API_KEY. Flags override environment variables.'],
     ['-a, --api TYPE', 'responses (default), chatcompletion, message, or gemini; any prefix or cc.'],
     ['-e, --effort LEVEL', 'Omitted by default. none/minimal/low/medium/high/xhigh/max, or any provider value. Tokenizer probes omit it for Messages.'],
@@ -17,10 +19,11 @@ const sections = [
     ['--count NUMBER', 'Samples per round: 1–3. Default: 3. One or two samples rank without confidence.'],
     ['-p, --parallel NUMBER', 'Concurrent samples within each round: 1–3. Default: 3, capped at --count.'],
     ['-n, --repeat NUMBER', 'Sequential detection rounds. Default: 1.'],
+    ['-r, --retries NUMBER', 'Extra attempts per invalid sample, one second apart. Default: 1. Use 0 to disable. Does not affect tokenizer probes.'],
     ['-s, --strict', 'Disable automatic truncation. Require --count 3 and all three complete, valid responses.'],
     ['--challenges FILE', 'Reuse saved challenges for every round. Array length must match --count.'],
     ['--bank FILE', 'Use a custom reference bank.'],
-    ['--timeout SECONDS', 'Sample deadline: 120 by default. First byte for SSE, with no deadline after SSE starts; the entire response for JSON. An added tokenizer probe keeps its own 90-second deadline.'],
+    ['--timeout SECONDS', 'Deadline per attempt: 120 by default. First byte for SSE, the entire response for JSON, or the entire codex exec process. An added tokenizer probe keeps its own 90-second deadline.'],
     ['--image', 'Image mode: send each prompt as a PNG with a generic instruction, so relays cannot route by prompt keywords. Off by default. Needs image input; the reference bank was sampled with text prompts.'],
     ['--tokenizer', 'Also run the tokenizer probe beside the first round. Off by default. The ranking is unchanged. Uses --max-probes and --tokenizer-bank below.'],
     ['--no-update-check', 'Disable background update checks. Env: FPD_NO_UPDATE_CHECK=1. Applies to detection.'],
@@ -41,9 +44,12 @@ const sections = [
 
 const examples = [
   ['Detect a model with explicit credentials', 'npx lmfpd@latest -b https://api.example.com/v1 \\\n  -k sk-xxx -m gpt-6-astra'],
+  ['Scan multiple models sequentially in one command', 'npx lmfpd@latest -b https://api.example.com/v1 \\\n  -k sk-xxx -m gpt-6.2-sol,gpt-6-astra,claude-opus-5.5'],
   ['Repeat five rounds with three concurrent samples per round', 'npx lmfpd@latest -b https://api.example.com/v1 \\\n  -k sk-xxx -m gpt-6-astra -p 3 -n 5'],
   ['Use API_KEY, MODEL, and BASE_URL from your environment', 'npx lmfpd@latest -a chatcompletion -e high'],
-  ['Rank with a single API request using environment credentials', 'npx lmfpd@latest --count 1'],
+  ['Retry each invalid sample up to three times', 'npx lmfpd@latest -r 3'],
+  ['Rank with a single API request using environment credentials', 'npx lmfpd@latest --count 1 -r 0'],
+  ['Sample through the local Codex CLI without an API key', 'npx lmfpd@latest --codex-cli -m gpt-6.2-sol -e low'],
   ['Require complete responses and disable streaming', 'npx lmfpd@latest -s -ns --timeout 180 --output result.json'],
   ['Analyze a saved report without calling a model', 'npx lmfpd@latest --input result.json --json'],
   ['Send the prompts as images instead of text', 'npx lmfpd@latest -a message --image'],
@@ -70,6 +76,7 @@ function Help() {
     <Box flexDirection="column" marginTop={1}>
       <Text bold color="cyan">USAGE</Text>
       <Text>npx lmfpd@latest -b URL -k KEY -m MODEL [options]</Text>
+      <Text>npx lmfpd@latest --codex-cli -m MODEL [options]</Text>
       <Text>fpd tokenizer -b URL -k KEY -m MODEL [options]</Text>
       <Text>fpd tokenizer --input FILE [--json]</Text>
       <Text dimColor>With npm: npx lmfpd@latest [command] [options]</Text>
@@ -77,10 +84,11 @@ function Help() {
       <Text dimColor>Both commands share the connection and output options below.</Text>
       <Text dimColor>Detection defaults: Responses · SSE · relaxed · count 3 · parallel 3 · one round</Text>
       <Text dimColor>Tokenizer defaults: Responses · SSE · parallel 4 · {TOKENIZER_MODEL.maximumProbes} probes + 2 baselines · {PROBE_TIMEOUT_MS / 1000}s per request</Text>
+      <Text>fpd models -b URL -k KEY [options] · list models from GET /models</Text>
       <Text>fpd sample [options] · collect a portable reference batch</Text>
       <Text>fpd enroll RUN [options] · validate and enroll a batch</Text>
       <Text>fpd retrain --data-dir DIR · fit ranker and confidence offline</Text>
-      <Text dimColor>sample, enroll, and retrain have their own --help. tokenizer --help shows this page.</Text>
+      <Text dimColor>models, sample, enroll, and retrain have their own --help. tokenizer --help shows this page.</Text>
     </Box>
     {sections.map(section => <Box key={section.title} flexDirection="column" marginTop={1}>
       <Text bold color="cyan">{section.title}</Text>
@@ -92,7 +100,7 @@ function Help() {
     <Box flexDirection="column" marginTop={1}>
       <Text bold color="cyan">HOW ROUNDS WORK</Text>
       <Text>Relaxed mode caps each sample at its requested number count. One or two valid samples can produce a ranking without confidence scores.</Text>
-      <Text>Each round waits for all requested samples to settle before the next round starts. No automatic retries. Detection never enrolls samples.</Text>
+      <Text>Each round waits for all samples and retries before the next round starts. Retries reuse the same challenge and stop at the first valid reply. Detection never enrolls samples.</Text>
       <Text>With --tokenizer, Dubias also sends short requests beside the first round. It reads the input token count from each usage report, identifies the upstream tokenizer, and checks it against --model. APIs that bill per request bill these requests.</Text>
       <Text>The tokenizer result is reference only. The ranking never uses it and never waits for it. Many models share one tokenizer, so a match does not identify the model.</Text>
       <Text>If the rounds finish first, Dubias waits for the probe before it exits. q or Ctrl+C then stops the probe and keeps the round results.</Text>
@@ -104,7 +112,7 @@ function Help() {
       <Text>Usually about 12 short requests, at most --max-probes + 2 ({TOKENIZER_MODEL.maximumProbes + 2} by default). Two baselines check hidden-input stability. Per-request billing applies. Messages limits output to {PROBE_OUTPUT_TOKENS} tokens; the other protocols set no output limit.</Text>
       <Text>Standalone probing accepts --parallel 1–4. For detect --tokenizer, the probe runs four requests at a time when detection --parallel is above 1, otherwise one.</Text>
       <Text>Many models share a tokenizer. A match identifies the counting method. --input recomputes saved counts, and -m or MODEL overrides the saved model name.</Text>
-      <Text>q or Ctrl+C stops the probe and keeps received counts in --output. Detection-only flags --count, --repeat, --strict, --challenges, --bank, --tokenizer, and --no-update-check do not apply to fpd tokenizer.</Text>
+      <Text>q or Ctrl+C stops the probe and keeps received counts in --output. Detection-only flags --count, --repeat, --retries, --strict, --challenges, --bank, --tokenizer, and --no-update-check do not apply to fpd tokenizer.</Text>
       <Text dimColor>Tokenizer exit codes: 0 with a verdict and no request failure; 1 for invalid input, a failed request, or no verdict; 130 on cancellation; 143 on SIGTERM. A model-name mismatch is a result, not an error.</Text>
     </Box>
     <Box flexDirection="column" marginTop={1}>

@@ -20,22 +20,71 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-
-concurrency:
-  group: npm-fpd
-  cancel-in-progress: false
 
 jobs:
-  publish:
+  changes:
     if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sdk_only: ${{ steps.check.outputs.sdk_only }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 2
+          sparse-checkout: .github/workflows
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.5.0
+      - name: Check for an SDK version bump in the shared lockfile
+        id: check
+        if: github.event_name == 'push'
+        env:
+          BEFORE: ${{ github.event.before }}
+        shell: bash
+        run: |
+          # Compare the entire push. If the old tree is unavailable, keep publishing.
+          [[ -n "$BEFORE" && ! "$BEFORE" =~ ^0+$ ]] || exit 0
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null ||
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$BEFORE" || exit 0
+          bun - <<'JS'
+          import { execFileSync } from 'node:child_process'
+          import { appendFileSync } from 'node:fs'
+
+          const { BEFORE, GITHUB_OUTPUT } = process.env
+          const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
+          const workflow = Bun.YAML.parse(await Bun.file('.github/workflows/publish-cli.yml').text())
+          const changes = git('diff', '--name-status', '--no-renames', BEFORE, 'HEAD', '--', ...workflow.on.push.paths)
+          if (changes.trim() !== 'M\tbun.lock') process.exit(0)
+
+          const lock = ref => Bun.JSONC.parse(git('show', ref + ':bun.lock'))
+          const before = lock(BEFORE), after = lock('HEAD')
+          const sdk = before.workspaces?.['sdk/ts']
+          const version = after.workspaces?.['sdk/ts']?.version
+          if (!sdk?.version || !version || sdk.version === version) process.exit(0)
+          sdk.version = version
+          if (Bun.deepEquals(before, after, true)) {
+            console.log('Only the TypeScript SDK version changed in CLI inputs. Skipping CLI publish.')
+            appendFileSync(GITHUB_OUTPUT, 'sdk_only=true\n')
+          }
+          JS
+
+  publish:
+    needs: changes
+    if: needs.changes.outputs.sdk_only != 'true'
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: npm-fpd
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.4
+          bun-version: 1.5.0
       - uses: actions/setup-node@v6
         with:
           node-version: '24'

@@ -6,8 +6,10 @@
  *
  * Request: POST with `Authorization: Bearer <upstream key>` and a JSON body `{ url, format, body }`, where `url` is the
  * complete upstream endpoint and `format` is `openai`, `responses`, `anthropic` or `gemini`. The endpoint may use HTTPS
- * or HTTP, a domain name or a public IP address, and any port. JSON and SSE responses stream back unchanged. The proxy
- * follows no redirects, forwards no cookies and stores no keys.
+ * or HTTP, a domain name or a public IP address, and any port. Set `method` to `GET` and point `url` at a `/models`
+ * endpoint to list models instead of sending a completion; `after_id` is an optional pagination cursor, and
+ * `after_param` may be `after_id` (the default), `starting_after`, `page_token`, `pageToken`, or `cursor`. JSON and SSE
+ * responses stream back unchanged. The proxy follows no redirects, forwards no cookies and stores no keys.
  *
  * Cross-origin callers must be listed in `ALLOWED_ORIGINS` (comma-separated origins, or `*`). Same-origin calls, as
  * from a Pages deployment of the web app, need no configuration.
@@ -27,6 +29,7 @@ const MAX_BODY_BYTES = 128 * 1024
 const ENDPOINT_SUFFIXES = { openai: '/chat/completions', responses: '/responses', anthropic: '/messages' }
 const FORMATS = [...Object.keys(ENDPOINT_SUFFIXES), 'gemini']
 const PREFLIGHT_MAX_AGE = '7200'
+const MODELS_CURSOR_PARAMS = new Set(['after_id', 'starting_after', 'page_token', 'pageToken', 'cursor'])
 
 /** @typedef {(keyof typeof ENDPOINT_SUFFIXES) | 'gemini'} Format */
 /** @typedef {{ allowedOrigins?: readonly string[] }} ProxyOptions */
@@ -127,8 +130,18 @@ function isLocalHost(host) {
   return !hostname.includes('.') || /(?:^|\.)(?:localhost|local|internal|lan|home\.arpa)$/.test(hostname)
 }
 
-/** @param {unknown} value @param {Format} format */
-function upstreamUrl(value, format) {
+/** @param {unknown} value */
+function modelsCursor(value) {
+  return typeof value === 'string' && /^[\w.:/+\-=%]{1,256}$/.test(value) ? value : ''
+}
+
+/** @param {unknown} value */
+function modelsCursorParam(value) {
+  return typeof value === 'string' && MODELS_CURSOR_PARAMS.has(value) ? value : 'after_id'
+}
+
+/** @param {unknown} value @param {Format} format @param {'completion' | 'models'} [kind] */
+function upstreamUrl(value, format, kind = 'completion') {
   /** @type {URL} */
   let url
   try {
@@ -138,7 +151,11 @@ function upstreamUrl(value, format) {
   if ((url.protocol !== 'https:' && url.protocol !== 'http:') || url.username || url.password || url.hash) {
     throw rejection(400, 'Use an HTTP or HTTPS API endpoint without credentials or fragments.')
   }
-  if (format === 'gemini') {
+  if (kind === 'models') {
+    if (url.search || !url.pathname.endsWith('/models')) {
+      throw rejection(400, 'Use a /models API endpoint without query parameters.')
+    }
+  } else if (format === 'gemini') {
     const method = /\/models\/[a-zA-Z0-9][a-zA-Z0-9_.-]*:(generateContent|streamGenerateContent)$/.exec(url.pathname)?.[1]
     const stream = method === 'streamGenerateContent'
     if (!method || (url.search && (!stream || url.search !== '?alt=sse'))) {
@@ -171,7 +188,7 @@ export async function proxyRequest(request, options = {}) {
   }
   if (origin === null) return failure(403, 'This origin is not allowed to use the proxy.', 'same')
   if (request.method === 'GET') {
-    return Response.json({ service: 'dubias-api-proxy', formats: FORMATS }, { headers: { 'Cache-Control': 'no-store', ...corsHeaders(origin) } })
+    return Response.json({ service: 'dubias-api-proxy', formats: FORMATS, list_models: true }, { headers: { 'Cache-Control': 'no-store', ...corsHeaders(origin) } })
   }
   if (request.method !== 'POST') return failure(405, 'Use POST for API requests.', origin)
   // Fetch metadata catches cross-site calls from browsers that omit Origin; allowed cross-origin callers are expected.
@@ -190,23 +207,43 @@ export async function proxyRequest(request, options = {}) {
     if (format !== 'openai' && format !== 'responses' && format !== 'anthropic' && format !== 'gemini') {
       throw rejection(400, 'The API protocol is not supported.')
     }
-    if (!isObject(body)) throw rejection(400, 'The API request body must be an object.')
-    if (format === 'gemini') {
-      if (!Array.isArray(body.contents) || !body.contents.length) throw rejection(400, 'The Gemini request must contain contents.')
-    } else if (typeof body.model !== 'string' || !body.model.trim() || (body.stream !== undefined && typeof body.stream !== 'boolean')) {
-      throw rejection(400, 'The API request must contain a model and valid streaming option.')
+    const listModels = payload.method === 'GET'
+    /** @type {URL} */
+    let url
+    /** @type {Headers} */
+    let headers
+    if (listModels) {
+      url = upstreamUrl(payload.url, format, 'models')
+      const afterId = modelsCursor(payload.after_id)
+      if (afterId) url.searchParams.set(modelsCursorParam(payload.after_param), afterId)
+      headers = new Headers({ Accept: 'application/json' })
+      if (format === 'anthropic') {
+        headers.set('x-api-key', authorization.slice(7))
+        headers.set('anthropic-version', '2023-06-01')
+      } else if (format === 'gemini') headers.set('x-goog-api-key', authorization.slice(7))
+      else headers.set('Authorization', authorization)
+    } else {
+      if (!isObject(body)) throw rejection(400, 'The API request body must be an object.')
+      if (format === 'gemini') {
+        if (!Array.isArray(body.contents) || !body.contents.length) throw rejection(400, 'The Gemini request must contain contents.')
+      } else if (typeof body.model !== 'string' || !body.model.trim() || (body.stream !== undefined && typeof body.stream !== 'boolean')) {
+        throw rejection(400, 'The API request must contain a model and valid streaming option.')
+      }
+      url = upstreamUrl(payload.url, format)
+      const stream = format === 'gemini' ? url.pathname.endsWith(':streamGenerateContent') : body.stream
+      headers = new Headers({ 'Content-Type': 'application/json', Accept: stream ? 'text/event-stream' : 'application/json' })
+      if (format === 'anthropic') {
+        headers.set('x-api-key', authorization.slice(7))
+        headers.set('anthropic-version', '2023-06-01')
+        if (body.speed !== undefined) headers.set('anthropic-beta', SPEED_BETA)
+      } else if (format === 'gemini') headers.set('x-goog-api-key', authorization.slice(7))
+      else headers.set('Authorization', authorization)
     }
-    const url = upstreamUrl(payload.url, format)
-    const stream = format === 'gemini' ? url.pathname.endsWith(':streamGenerateContent') : body.stream
-    const headers = new Headers({ 'Content-Type': 'application/json', Accept: stream ? 'text/event-stream' : 'application/json' })
-    if (format === 'anthropic') {
-      headers.set('x-api-key', authorization.slice(7))
-      headers.set('anthropic-version', '2023-06-01')
-      if (body.speed !== undefined) headers.set('anthropic-beta', SPEED_BETA)
-    } else if (format === 'gemini') headers.set('x-goog-api-key', authorization.slice(7))
-    else headers.set('Authorization', authorization)
+    if (url.hostname === 'opencode.ai') headers.set('x-opencode-session', `ses_${crypto.randomUUID()}`)
 
-    const upstream = await fetch(url, { method: 'POST', headers, body: JSON.stringify(body), signal, redirect: 'manual' })
+    const upstream = await fetch(url, listModels
+      ? { method: 'GET', headers, signal, redirect: 'manual' }
+      : { method: 'POST', headers, body: JSON.stringify(body), signal, redirect: 'manual' })
     if (upstream.status >= 300 && upstream.status < 400) {
       await upstream.body?.cancel()
       return failure(502, 'The upstream returned a redirect. Use its final API address.', origin)

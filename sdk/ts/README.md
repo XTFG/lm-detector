@@ -9,7 +9,7 @@ The results are a closed-set ranking within the reference bank. They are not ide
 Documentation: https://lm.ikale.io/docs/en/sdk
 
 ```sh
-npm install lmfpd-sdk   # Node 22+ or Bun 1.4.4+
+npm install lmfpd-sdk   # Node 22+ or Bun 1.5.0+
 ```
 
 ```ts
@@ -29,7 +29,7 @@ console.log(result.analysis?.prediction ?? result.error)
 
 ## Reference data
 
-The package contains no reference data. `loadDetector()` downloads the detector (about 3.6 MB compressed) from the
+The package contains no reference data. `loadDetector()` downloads the detector (about 7.5 MB compressed) from the
 first working source in `DEFAULT_DATA_URLS`:
 
 1. `https://lm.ikale.io/data/`

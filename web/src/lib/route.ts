@@ -1,4 +1,4 @@
-import { completionHeaders } from '@lmfpd/shared/completion-request'
+import { completionHeaders, isOpenCodeUrl, openCodeSessionId } from '@lmfpd/shared/completion-request'
 import type { ApiConfig } from '@lmfpd/shared/types'
 
 const CHECK_TIMEOUT_MS = 8000
@@ -11,12 +11,13 @@ const CHECK_KEY = 'sk-cors-check'
 type HeaderConfig = Pick<ApiConfig, 'format' | 'serviceTier'>
 
 /** Headers of a direct request. The auto check and the real call share this function, so their header names always match. */
-export function directHeaders(config: HeaderConfig, apiKey: string, stream: boolean): Record<string, string> {
+export function directHeaders(config: HeaderConfig, apiKey: string, stream: boolean, url?: string): Record<string, string> {
   const headers = completionHeaders(config, apiKey, stream)
   if (config.format === 'anthropic') {
     // Anthropic answers browser requests only when the client opts in with this header.
     headers['anthropic-dangerous-direct-browser-access'] = 'true'
   }
+  if (url && isOpenCodeUrl(url)) headers['x-opencode-session'] = openCodeSessionId()
   return headers
 }
 
@@ -29,7 +30,7 @@ export const directInit: RequestInit = { mode: 'cors', credentials: 'omit', redi
  */
 export async function allowsDirect(url: string, config: HeaderConfig): Promise<boolean> {
   try {
-    await fetch(url, { ...directInit, method: 'POST', headers: directHeaders(config, CHECK_KEY, false), body: '{}', signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) })
+    await fetch(url, { ...directInit, method: 'POST', headers: directHeaders(config, CHECK_KEY, false, url), body: '{}', signal: AbortSignal.timeout(CHECK_TIMEOUT_MS) })
     return true
   } catch { return false }
 }

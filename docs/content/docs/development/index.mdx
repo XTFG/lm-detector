@@ -55,13 +55,16 @@ icon: Code
 
 ## 检测网站
 
-`web/src/` 包含检测页面、只读样本库与界面文案（简体中文、繁体中文、英文、日文、法文）。路由使用 React Router 的 HashRouter；界面使用 shadcn/ui（Base UI）、Tailwind CSS v4 和 Framer Motion。[设计规范](./design.mdx)定义视觉原语和交互约束，颜色与品牌字体在 `web/src/tokens.css` 中，本文档也使用同一个文件。
+`web/src/` 包含检测页面、只读样本库与界面文案（简体中文、繁体中文、英文、日文、法文、俄文）。路由使用 React Router 的 HashRouter；界面使用 shadcn/ui（Base UI）、Tailwind CSS v4 和 Framer Motion。[设计规范](./design.mdx)定义视觉原语和交互约束，颜色与品牌字体在 `web/src/tokens.css` 中，本文档也使用同一个文件。
 
-- `src/i18n/messages.ts` 包含简体中文与英文文案，并定义所有语言共用的 `Messages` 类型；`zh-hant.ts`、`ja.ts`、`fr.ts` 是其余语言。`src/i18n/index.tsx` 的 `LOCALES` 列出可选语言，并提供语言偏好、插值及日期和数字格式化。新增或修改文案时，五个文件一起改。切换语言不修改算法提示词或用户回复；文档站只有中英文，繁体中文链接到中文文档，日文和法文链接到英文文档。
+- `src/i18n/messages.ts` 包含简体中文与英文文案，并定义所有语言共用的 `Messages` 类型；其余语言的文案分别放在 `zh-hant.ts`、`ja.ts`、`fr.ts` 和 `ru.ts` 中。`src/i18n/index.tsx` 的 `LOCALES` 列出可选语言，并提供语言偏好、插值及日期和数字格式化。新增或修改文案时，请同步更新所有语言。切换语言不会改动检测提示词或用户的回复。简体和繁体中文界面都链接到中文文档，其他语言的界面链接到英文文档。
 - 网站没有入库功能，也不合并或重建参考数据。
 - 界面和文档站按需加载 Twemoji Country Flags 字体，覆盖国旗字符，补齐 Windows 浏览器的国旗显示。字体优先从 jsDelivr 加载固定版本 `country-flag-emoji-polyfill@0.1.10`，加载失败时回退到站内副本。原始项目为 [Twemoji](https://github.com/twitter/twemoji)，字体图案按 CC BY 4.0 分发，完整许可随站点放在 `fonts/twemoji-country-flags-LICENSE.txt`。
 - 构建前的 `scripts/sync-data.ts` 校验并脱敏正式数据，把参考库、派生库与检测器压缩成 zstd 静态分段，并生成数据清单。
-- 生产构建按 `telemetry.json` 加载自托管的 Rybbit 脚本，`scriptUrl` 为空时不加载。API 模式每次检测发送 `detect`，记录请求的模型 `model`、排名第一的模型 `top` 和结果 `outcome`。检测结果与请求模型匹配并达到置信阈值时，另发带 `model` 的 `detect-genuine`。按模型计算两者之比可得真货率。
+- 生产构建按 `telemetry.json` 加载自托管的 Rybbit 脚本，`scriptUrl` 为空时不加载。每次符合条件的 API 检测发送 `detect`，记录请求的模型 `model`、排名第一的模型 `top` 和结果 `outcome`。检测结果与请求模型匹配并达到置信阈值时，另发带 `model` 的 `detect-genuine`。两种事件都带有 `detector_version`（本次评分使用的 `model_version.base_sha256`）、`web_commit`（网页构建的短提交号）和数字字段 `used_outputs`（评分器采纳的回复数，0–3）。字段无法取得时记为 `unknown`。按相同的请求模型和版本分组，用 `detect-genuine` 次数除以 `detect` 次数可得高置信匹配率。
+- 两种 API 事件均要求 `api_host_hash`。将固定前缀 `dubias:api-host:v1:` 和不含端口、去掉末尾点的规范域名拼接，按 UTF-8 编码后取 SHA-256 的小写十六进制值。所有采纳的样本须通过本站代理从同一接口域名、同一请求模型取得。采纳了手动编辑的回复、来源混杂或缺失、哈希计算失败时均跳过这两种事件。
+- 两种事件的 `reasoning_effort` 记录评分采纳的 API 回复各自采样时请求的档位，不能验证上游实际采用的推理强度：标准档位为 `none`、`minimal`、`low`、`medium`、`high`、`xhigh` 或 `max`；未指定为 `default`，数字预算为 `budget`，其余自定义值为 `other`，档位类别不一致为 `mixed`。旧版本缺少该字段。
+- `detect` 按检测器返回顺序记录前四名。模型 ID 为 `top`、`top2`、`top3`、`top4`，原始排名分为 `score1` 至 `score4`，校准后的置信度为 `probability1` 至 `probability4`（0 到 1）。缺失值省略；没有排名时保留原来的 `top` 状态值。`detect-genuine` 不重复记录排名。比较时应固定检测器版本、网页版本和有效回复数。请求模型可能有误，匹配率不能直接当作检测准确率。
 
 ## 本文档
 

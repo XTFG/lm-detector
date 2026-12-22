@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import { motion, useMotionValueEvent, useSpring } from 'framer-motion'
 import { Info, TriangleAlert } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -66,7 +67,9 @@ export function ResultPanel({ result, palette, anomalous, mode, onReplacePrompts
             <div className="flex min-w-0 flex-col-reverse items-start gap-2 sm:flex-row sm:items-center sm:gap-4">
               <div className="flex min-w-0 flex-col gap-1">
                 <span className="text-meta text-muted-foreground">{t('detect.topLabel')}</span>
-                <span className="text-display [overflow-wrap:anywhere]">{top.display_name}</span>
+                <Link to={`/library/${encodeURIComponent(top.model)}`} className="text-display rounded-sm underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [overflow-wrap:anywhere]">
+                  {top.display_name}
+                </Link>
                 {top.family_name && <span className="text-body text-muted-foreground">{top.family_name}</span>}
               </div>
               {logo && <PixelShader effect="logo" image={logo} className="size-12 shrink-0 text-foreground sm:size-18" />}
@@ -109,29 +112,31 @@ export function ResultPanel({ result, palette, anomalous, mode, onReplacePrompts
       )}
       {!unscorable && <p className="text-body text-muted-foreground">{result.used_outputs < 3 ? t('detect.partialNote', { n: result.used_outputs }) : t('detect.rankingNote')}</p>}
       {!unscorable && (
-        <motion.ol className="fp-card px-4" variants={reduced ? undefined : listStagger} initial={reduced ? false : 'hidden'} animate="show" aria-label={t('detect.result')}>
-          {rows.map((r, i) => {
-            const v = r.probability
-            return (
-              <motion.li key={r.model} className="fp-result-row text-body" data-unscored={!hasScores || undefined} variants={!reduced && i < VISIBLE ? listItem : undefined}>
-                <span className="text-muted-foreground">{i + 1}</span>
-                <span className="fp-result-name min-w-0 break-words font-medium">{r.display_name}</span>
-                <span className="fp-result-family truncate text-muted-foreground">{r.family_name}</span>
-                {hasScores && <>
-                  <ConfidenceBar value={v} />
-                  <span className="fp-result-percent text-right" aria-label={t('detect.confidence')}>{v === null ? '—' : percent(v)}</span>
-                </>}
-              </motion.li>
-            )
-          })}
-          {result.results.length > VISIBLE && (
-            <li className="flex h-12 items-center border-t border-border">
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-primary hover:text-primary" onClick={() => setAll(a => !a)} aria-expanded={all}>
-                {all ? t('detect.showLess') : t('detect.showAll', { n: result.results.length })}
-              </Button>
-            </li>
-          )}
-        </motion.ol>
+        <div className="fp-card fp-custom-result-list">
+          <motion.ol className="px-4" variants={reduced ? undefined : listStagger} initial={reduced ? false : 'hidden'} animate="show" aria-label={t('detect.result')}>
+            {rows.map((r, i) => {
+              const v = r.probability
+              return (
+                <motion.li key={r.model} className="fp-result-row text-body" data-unscored={!hasScores || undefined} variants={!reduced && i < VISIBLE ? listItem : undefined}>
+                  <span className="text-muted-foreground">{i + 1}</span>
+                  <span className="fp-result-name min-w-0 break-words font-medium">{r.display_name}</span>
+                  <span className="fp-result-family truncate text-muted-foreground">{r.family_name}</span>
+                  {hasScores && <>
+                    <ConfidenceBar value={v} />
+                    <span className="fp-result-percent text-right" aria-label={t('detect.confidence')}>{v === null ? '—' : percent(v)}</span>
+                  </>}
+                </motion.li>
+              )
+            })}
+            {result.results.length > VISIBLE && (
+              <li className="flex h-12 items-center border-t border-border">
+                <Button variant="ghost" size="sm" className="h-7 px-2 text-primary hover:text-primary" onClick={() => setAll(a => !a)} aria-expanded={all}>
+                  {all ? t('detect.showLess') : t('detect.showAll', { n: result.results.length })}
+                </Button>
+              </li>
+            )}
+          </motion.ol>
+        </div>
       )}
       <div className="flex flex-col gap-2 text-body text-muted-foreground">
         <p>{t('detect.disclaimer')}</p>

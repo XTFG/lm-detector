@@ -22,6 +22,8 @@ const codeKeys: Record<ErrorCode, Parameters<I18n['t']>[0]> = {
   no_usage: 'errors.no_usage',
   proxy_missing: 'errors.proxy_missing',
   upstream_not_api: 'errors.upstream_not_api',
+  proxy_models_unsupported: 'errors.proxy_models_unsupported',
+  proxy_models_unsupported_cors: 'errors.proxy_models_unsupported_cors',
 }
 
 /** 把共享层错误映射为用户可读文案（design.md「文案与数字格式」）。原始 message 由调用方放入「查看详情」。 */
@@ -36,11 +38,22 @@ export function describe(i18n: I18n, code: ErrorCode | undefined, status: number
     if (status === 403) return i18n.t('errors.http403')
     if (status === 404) return i18n.t('errors.http404')
     if (status === 429) return i18n.t('errors.http429')
-    if (status >= 500) return i18n.t('errors.http5xx')
+    if (status >= 500) return i18n.t('errors.http5xx', { status })
     return i18n.t('errors.httpOther', { status })
   }
+  if (code === 'http') return i18n.t('errors.requestFailed')
   if (code && codeKeys[code]) return i18n.t(codeKeys[code])
   return i18n.t(fallbackKey)
+}
+
+/** Only name known request fields on the card. Upstream text stays in the details dialog. */
+export function describeSampleError(i18n: I18n, sample: { errorCode?: ErrorCode; httpStatus?: number; errorText?: string }) {
+  const { errorCode, httpStatus, errorText } = sample
+  const parameter = errorText?.match(/\b(?:reasoning[._]effort|output_config\.effort|service_tier|thinkingLevel|thinkingBudget|max_output_tokens|max_tokens|stream_options)\b/)?.[0]
+  const hint = parameter ? i18n.t('errors.checkParameter', { parameter })
+    : errorText?.includes('No available account has confirmed support for the requested model and capabilities') ? i18n.t('errors.capabilities')
+    : describe(i18n, errorCode, httpStatus)
+  return httpStatus && !hint.includes(`HTTP ${httpStatus}`) ? `HTTP ${httpStatus} · ${hint}` : hint
 }
 
 /** A described error without its closing full stop, for use inside a longer sentence. */

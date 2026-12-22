@@ -121,6 +121,7 @@ export async function analyzeInput(options: DetectOptions, bank: Bank, detector:
             : truncated || wasTruncated ? 'truncated' : 'complete',
           text: truncated ? numbers.slice(0, output.expected_count).join(', ') : output.text,
           rawText: typeof savedSample?.rawText === 'string' ? savedSample.rawText : output.text,
+          previousAttempts: Array.isArray(savedSample?.previousAttempts) ? savedSample.previousAttempts : undefined,
           count: truncated ? output.expected_count : numbers.length, expectedCount: output.expected_count,
           error: strictRejection ? 'This saved sample has no confirmed complete response. Strict mode requires completion evidence.'
             : numbers.length < minimumNumbers(output.expected_count) ? 'Too few valid numbers.' : undefined,
@@ -135,12 +136,20 @@ export async function analyzeInput(options: DetectOptions, bank: Bank, detector:
   return state
 }
 
-export function serializeResult(state: DetectionState, options: DetectOptions, bank: Bank, tokenizerBank?: TokenizerBank) {
-  const { apiKey, ...config } = options.config
+export interface ModelDetectionEntry {
+  model: string
+  state: DetectionState
+}
+
+function buildResult(state: DetectionState, options: DetectOptions, bank: Bank, tokenizerBank?: TokenizerBank) {
+  const { apiKey: _apiKey, ...config } = options.config
   const only = state.rounds.length === 1 ? state.rounds[0] : undefined
-  const result = {
+  return {
     schema: 'fpd-detection-v1', created_at: new Date(state.startedAt).toISOString(),
-    request: options.input ? undefined : { ...config, api: options.api, count: options.count, parallel: options.parallel, repeat: options.repeat,
+    request: options.input ? undefined : {
+      ...(options.codexCli ? { transport: 'codex-cli', model: config.model, effort: config.effort }
+        : { ...config, transport: 'api', api: options.api }),
+      count: options.count, parallel: options.parallel, repeat: options.repeat, retries: options.retries,
       strict: options.strict, timeout_seconds: options.timeoutMs / 1000, image: options.image, tokenizer: options.tokenizer,
       max_probes: options.tokenizer ? options.maxProbes : undefined },
     bank: { reference_sha256: bank.reference_sha256, models: bank.models.length },
@@ -153,6 +162,31 @@ export function serializeResult(state: DetectionState, options: DetectOptions, b
     // Preserve the single-round shape consumed by existing offline research commands.
     challenges: only?.challenges, outputs: only?.outputs, analysis: only?.analysis,
   }
-  return JSON.stringify(result, (_name, value) => typeof value === 'string' && apiKey
-    ? value.replaceAll(apiKey, '[REDACTED]') : value, 2) + '\n'
+}
+
+function stringifyRedacted(value: unknown, apiKey: string) {
+  return JSON.stringify(value, (_name, entry) => typeof entry === 'string' && apiKey
+    ? entry.replaceAll(apiKey, '[REDACTED]') : entry, 2) + '\n'
+}
+
+export function serializeResult(state: DetectionState, options: DetectOptions, bank: Bank, tokenizerBank?: TokenizerBank) {
+  return stringifyRedacted(buildResult(state, options, bank, tokenizerBank), options.config.apiKey)
+}
+
+export function serializeMultiResult(
+  entries: ModelDetectionEntry[], options: DetectOptions, bank: Bank, tokenizerBank?: TokenizerBank, startedAt = Date.now(),
+) {
+  const results = entries.map(({ model, state }) =>
+    buildResult(state, { ...options, config: { ...options.config, model } }, bank, tokenizerBank))
+  const batch = {
+    schema: 'fpd-detection-batch-v1',
+    created_at: new Date(startedAt).toISOString(),
+    bank: { reference_sha256: bank.reference_sha256, models: bank.models.length },
+    cancelled: entries.some(({ state }) => state.cancelled) || entries.length < options.models.length,
+    requested_models: options.models.length,
+    completed_models: entries.filter(({ state }) => state.finishedAt && !state.cancelled).length,
+    scored_models: entries.filter(({ state }) => state.rounds.some(round => round.analysis?.results.length)).length,
+    results,
+  }
+  return stringifyRedacted(batch, options.config.apiKey)
 }

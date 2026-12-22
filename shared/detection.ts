@@ -1,4 +1,4 @@
-import { completionBody, completionHeaders, COMPLETION_TIMEOUT_MS, type ImagePrompt, type PromptRenderer } from './completion-request'
+import { completionBody, completionHeaders, COMPLETION_TIMEOUT_MS, isOpenCodeUrl, openCodeSessionId, type ImagePrompt, type PromptRenderer } from './completion-request'
 import { readCompletion } from './completion'
 import { parseNumbers } from './fingerprint-core.js'
 import { throughputMeter } from './throughput'
@@ -12,6 +12,7 @@ export const directTransport:CompletionTransport = (url,config,body,signal) => {
   if (config.format === 'responses' && url === 'https://openrouter.ai/api/v1/responses') {
     headers['X-OpenRouter-Metadata'] = 'enabled'
   }
+  if (isOpenCodeUrl(url)) headers['x-opencode-session'] = openCodeSessionId()
   return fetch(url,{method:'POST',headers,body:JSON.stringify(body),signal,redirect:'error'})
 }
 
